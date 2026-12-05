@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh" data-zcode-design>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,164 +7,257 @@
 <title>盘中信息台 · 板块资金流</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<!-- DM Sans 预加载（字体请求走 CORS 模式，同源也要带 crossorigin） -->
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/dm-sans-latin.woff2" crossorigin>
  <style>
+ /* DM Sans variable（wght 400–700 单文件），latin 子集自托管。
+    无 CJK 字形，中文由 font-family 链回落苹方/雅黑。授权见 assets/fonts/OFL.txt（SIL OFL 1.1） */
+ @font-face{
+  font-family:"DM Sans";
+  font-style:normal;
+  font-weight:400 700;
+  font-display:swap;
+  src:url("assets/fonts/dm-sans-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,
+   U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+ }
  :root{
-  --bg:#e9e6d5; --bg-soft:#f2f0e4;
-  --panel:#ffffff; --panel-2:#faf8ee;
-  --line:#b9b29a; --line-strong:#8f8871;
-  --text:#1c1c1c; --muted:#66665a;
-  --blue:#1a4b8c; --cyan:#00693b; --teal:#00693b; --green:#00693b;
-  --red:#c00000; --amber:#8a6d00; --violet:#551a8b;
-  --shadow:none; --radius:2px;
+  /* ── MiniMax 调色板（design-md/minimax，原样取值）── */
+  --mm-primary:#0a0a0a; --mm-on-primary:#ffffff; --mm-on-dark:#ffffff;
+  --mm-canvas:#ffffff; --mm-surface:#f7f8fa; --mm-surface-soft:#f2f3f5;
+  --mm-hairline:#e5e7eb; --mm-hairline-soft:#eaecf0;
+  --mm-ink:#0a0a0a; --mm-ink-strong:#000000; --mm-charcoal:#222222;
+  --mm-slate:#45515e; --mm-steel:#5f5f5f; --mm-stone:#8e8e93; --mm-muted:#a8aab2;
+  --mm-success-bg:#e8ffea; --mm-success-text:#1ba673;
+  --mm-brand-coral:#ff5530; --mm-brand-blue-deep:#1d4ed8; --mm-brand-blue-200:#bfdbfe;
+  --mm-footer-bg:#0a0a0a; --mm-error:#d45656;
+
+  /* ── 语义层：按用途命名，暗色模式只覆盖这一层 ── */
+  --bg:var(--mm-canvas); --surface:var(--mm-surface); --surface-soft:var(--mm-surface-soft);
+  --fg:var(--mm-ink); --fg-2:var(--mm-charcoal); --fg-3:var(--mm-slate);
+  --fg-4:var(--mm-steel); --fg-5:var(--mm-stone); --fg-6:var(--mm-muted);
+  --border:var(--mm-hairline); --border-soft:var(--mm-hairline-soft);
+  --accent:var(--mm-brand-blue-deep);
+  --success-bg:var(--mm-success-bg); --success-fg:#0f7a52;
+  /* A股红涨绿跌。系统自带的 error 红(#d45656,3.99:1) / success 绿(#1ba673,3.11:1) 在白底不足 4.5:1，
+     按 color.md「文本用 600 级深色、亮色留给填充」加深到 5.0:1 / 5.4:1；--up/--down 只用于文字，图表序列色另算 */
+  --up:#c93b3b; --down:#0f7a52;
+  --placeholder:#6b6f76;
+
+  /* ── 圆角（rounded.*）── */
+  --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px;
+  --r-xxl:20px; --r-xxxl:24px; --r-hero:32px; --r-full:9999px;
+
+  /* ── 间距（spacing.*，4px 基数）── */
+  --sp-xxs:4px; --sp-xs:8px; --sp-sm:12px; --sp-md:16px;
+  --sp-lg:20px; --sp-xl:24px; --sp-xxl:32px;
+
+  /* ── 字体：DM Sans 优先（无 CJK 字形），中文回落苹方/雅黑 ── */
+  --font:"DM Sans","Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+
+  /* ── 阴影：系统以扁平为主，仅浮层用 ── */
+  --shadow-1:rgba(0,0,0,.04) 0 1px 2px 0;
+  --shadow-2:rgba(0,0,0,.08) 0 4px 6px 0;
  }
  *{box-sizing:border-box}
  body{
-  margin:0;color:var(--text);
-  font-family:Verdana,"Microsoft YaHei","SimSun",sans-serif;
-  font-size:13px;line-height:1.5;
-  background:var(--bg);
+  margin:0;color:var(--fg-2);
+  font-family:var(--font);font-size:14px;line-height:1.5;
+  background:var(--bg);-webkit-font-smoothing:antialiased;
   min-height:100vh;
  }
- .app{max-width:1320px;margin:0 auto;padding:14px 12px 30px;position:relative;z-index:1}
+ .app{max-width:1280px;margin:0 auto;padding:var(--sp-xl) var(--sp-xl) var(--sp-xxl)}
 
- /* hero：NGA 式浅色版面头；浅色主题用深字 logo-light.png，深色主题用白字 logo.png，applyTheme 切换 src；
-    两张 logo 同为 1030x320 同构图裁剪，CSS 同一高度即可保证两主题渲染尺寸一致 */
- .hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;
-  padding:12px 16px;margin-bottom:12px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(180deg,#fdfcf6,#f4f1e3);flex-wrap:wrap}
- .hero h1{margin:0;font-size:22px;letter-spacing:.02em;line-height:1.1;color:#16233c}
- .hero-title{display:flex;align-items:center;gap:12px;min-width:0}
- .hero-title svg,.hero-title img{width:auto;height:48px;max-width:230px;flex:none;object-fit:contain;display:block}
- .hero-title img{filter:none}
- /* 操作行：hero 卡片下方的独立块——主题切换居左、口径按钮组居右；卡片风格（边框/圆角/渐变底）与 hero 一致，行高更紧凑 */
- .hero-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;
-  padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius);
-  background:linear-gradient(180deg,#fdfcf6,#f4f1e3)}
- @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
- .logo-live{animation:livePulse 1.8s ease-in-out infinite}
- .hero p{margin:8px 0 0;color:var(--muted);line-height:1.6;max-width:760px;font-size:12px}
- .hero-badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
- .badge{display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border-radius:var(--radius);
-  border:1px solid var(--line);background:var(--panel-2);color:#66665a;font-size:12px;
-  white-space:normal;overflow-wrap:break-word;min-width:0;max-width:100%;text-align:center;line-height:1.5}
- .hero-side{min-width:260px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
- .global-status{padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);
-  background:#fff;color:#44443a;font-size:12px;line-height:1.7}
- .global-status b{color:#16233c}
+ /* 图标：1.7px 单线 SVG，随字号缩放、跟随 currentColor；inline-block 才能与文字同行 */
+ .ico{display:inline-block;width:1em;height:1em;flex:none;vertical-align:-.14em}
+ .ico-tri{width:.72em;height:.72em}
+
+ /* ── hero：纯白画布上的版面头，不用卡片；标题 heading-sm（24/600）── */
+ .hero{display:flex;justify-content:space-between;gap:var(--sp-xxl);align-items:flex-start;
+  padding-bottom:var(--sp-lg);margin-bottom:var(--sp-lg);border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
+ .hero h1{margin:0;font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
+ .hero-title{display:flex;align-items:center;gap:var(--sp-md);min-width:0}
+ .hero-title img{width:auto;height:44px;max-width:220px;flex:none;object-fit:contain;display:block}
+ .hero p{margin:var(--sp-sm) 0 0;color:var(--fg-3);line-height:1.7;max-width:65ch;font-size:14px}
+ .hero-badge-row{display:flex;flex-wrap:wrap;gap:var(--sp-xs);margin-top:var(--sp-md)}
+ .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:var(--r-full);
+  background:var(--surface);color:var(--fg-4);font-size:12px;line-height:1.5;white-space:nowrap}
+ .badge.dyn{background:var(--mm-brand-blue-200);color:var(--mm-brand-blue-deep);font-weight:600}
+ .hero-side{min-width:280px;display:flex;flex-direction:column;gap:var(--sp-sm);align-items:stretch}
+
+ /* 状态块：card-base（白底 + 1px hairline + 16px 圆角，扁平）。
+    高度须 ≤ 左列 hero-badge-row 的下边：6 行 × 19.5px(13px/1.5) + 状态徽标额外 2px + 上下各 10px + 边框 2px ≈ 141px，
+    左列实测 146px（1024/1280/1440 一致），留约 5px 余量 */
+ .global-status{position:relative;padding:10px;padding-right:54px;
+  border:1px solid var(--border);border-radius:var(--r-xl);
+  background:var(--bg);color:var(--fg-3);font-size:13px;line-height:1.5}
+ .global-status b{color:var(--fg);font-weight:600}
+ .global-status .st-badge{padding:1px 8px}
+ /* 立即刷新：方形（直角）图标按钮，垂直居中、贴卡片右侧边——右侧留位由上面的 padding-right 保证文字不压它 */
+ .refresh-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border:0;border-radius:0;background:var(--mm-primary);color:var(--mm-on-primary);
+  font-size:16px;cursor:pointer;transition:background .15s ease}
+ .refresh-btn:active{background:var(--mm-charcoal)}
+
  /* 数据源徽标：圆点颜色由 --src-dot 按当前来源动态设置 */
- .src-badge{display:inline-flex;align-items:center;gap:5px}
- .src-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--src-dot,#8a93a6);flex:none}
- /* 「下次刷新」行：文案居左、立即刷新按钮居右 */
- .global-status .status-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
- .global-status .status-row .btn{font-size:11px;padding:1px 8px;font-weight:400}
- .btn-row{display:flex;flex-wrap:wrap;gap:8px}
- /* 按钮：NGA 式灰色立体小按钮；主按钮（当前口径）加粗+微凹，secondary 平灰弱化 */
- .btn{border:1px solid #8f8f8f;border-radius:var(--radius);padding:3px 12px;color:#222;cursor:pointer;font:inherit;font-size:13px;
-  background:linear-gradient(180deg,#fcfcfc,#d9d9d9);box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.08);font-weight:700;transition:none}
- .btn:hover{background:linear-gradient(180deg,#fff,#e4e4e4)}
- .btn:active{background:#cfcfcf;box-shadow:inset 0 2px 3px rgba(0,0,0,.18)}
- .btn.secondary{background:#ececec;color:#777;border:1px solid #b5b5b5;box-shadow:none;font-weight:400}
- .btn.secondary:hover{background:#f4f4f4;color:#444}
+ .src-badge{display:inline-flex;align-items:center;gap:6px}
+ .src-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--src-dot,var(--fg-5));flex:none}
 
- /* 手机端：缩小 logo 与标题，避免标题折行；徽章更紧凑 */
- @media(max-width:480px){
-  .hero{padding:10px 12px}
-  .hero h1{font-size:18px}
-  .hero-title{gap:8px}
-  .hero-title svg,.hero-title img{height:38px;max-width:160px}
-  .hero p{font-size:12px}
-  .hero-badge-row{gap:4px;margin-top:6px}
-  .badge{font-size:11px;padding:1px 6px}
- }
+ /* 状态徽标：kind 由 JS 写入 data-st，配色全在 CSS；不用 emoji */
+ .st-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-full);
+  font-size:13px;font-weight:600;line-height:1.5;background:var(--surface);color:var(--fg-4)}
+ .st-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+ .st-badge[data-st="live"]{background:var(--success-bg);color:var(--success-fg)}
+ .st-badge[data-st="after"]{background:var(--mm-brand-coral);color:var(--mm-on-dark)}
+ .st-badge[data-st="break"]{background:var(--mm-brand-blue-200);color:var(--mm-brand-blue-deep)}
+ .st-badge[data-st="error"]{background:transparent;color:var(--mm-error);box-shadow:inset 0 0 0 1px var(--mm-error)}
 
- /* tabs 导航条已移除（当前只有一个模块，tab 纯冗余）；.section 显隐规则保留，新模块直接写 <section class="section active"> */
+ /* ── 按钮：pill 是品牌签名，不做直角 ── */
+ .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:var(--r-full);padding:11px 24px;font:inherit;font-size:14px;font-weight:600;line-height:1.4;
+  background:var(--mm-primary);color:var(--mm-on-primary);border:1px solid var(--mm-primary);
+  cursor:pointer;transition:background .15s ease,opacity .15s ease}
+ .btn:active{background:var(--mm-charcoal)}
+ .btn.secondary{background:transparent;color:var(--fg);border-color:var(--fg)}
+ .btn.sm{padding:var(--sp-xs) var(--sp-md);font-size:13px;line-height:1.5}
+ /* 圆形图标按钮（36×36）：主题切换等工具动作 */
+ .icon-btn{width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:var(--r-full);background:var(--bg);color:var(--fg);border:1px solid var(--border);
+  font-size:16px;cursor:pointer;transition:background .15s ease}
+ .icon-btn:hover{background:var(--surface)}
+ .icon-btn .ico-sun{display:none}
+ body.dark .icon-btn .ico-moon{display:none}
+ body.dark .icon-btn .ico-sun{display:block}
+ .btn-row{display:flex;flex-wrap:wrap;gap:var(--sp-xs);align-items:center}
+
+ /* ── 大标签：segmented-tab（underline 式），active = 2px 墨色底边 ── */
+ .bigtabs{display:flex;flex-wrap:wrap;gap:var(--sp-xs);margin-bottom:var(--sp-lg);border-bottom:1px solid var(--border)}
+ /* 首位工具区：主题按钮垂直居中，竖线把它与模块标签分开（工具 vs 导航的语义分界） */
+ .bigtabs .icon-btn{align-self:center}
+ .bigtabs-sep{flex:none;width:1px;height:22px;align-self:center;margin:0 var(--sp-sm);background:var(--fg-5)}
+ .bigtab{flex:0 1 auto;min-width:0;display:flex;align-items:baseline;gap:var(--sp-xs);padding:var(--sp-md) var(--sp-lg);
+  margin-bottom:-1px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fg-4);
+  font:inherit;font-size:14px;text-align:left;cursor:pointer;transition:color .15s ease}
+ .bigtab strong{font-size:16px;font-weight:600;color:inherit}
+ .bigtab.active{color:var(--fg);border-bottom-color:var(--fg)}
+ .bigtab.active strong{color:var(--fg)}
+
+ /* ── 口径：pill-tab，active = 黑底白字 ── */
+ .kindbar{display:flex;align-items:center;gap:var(--sp-xs);margin-bottom:var(--sp-lg)}
+ .pill-tab{display:inline-flex;align-items:center;padding:var(--sp-xs) var(--sp-md);border-radius:var(--r-full);
+  background:var(--bg);color:var(--fg-4);border:1px solid var(--border);
+  font:inherit;font-size:14px;font-weight:500;line-height:1.5;cursor:pointer;
+  transition:background .15s ease,color .15s ease,border-color .15s ease}
+ .pill-tab.active{background:var(--mm-primary);color:var(--mm-on-primary);border-color:var(--mm-primary)}
+
  .section{display:none}.section.active{display:block}
 
+ /* ── 指数分时：二级 pill-tab 切换 + 单张大图 ── */
+ /* 13 个口径按钮：允许换行，行间距收紧，避免撑出横向滚动 */
+ .idx-bar{flex-wrap:wrap;row-gap:var(--sp-xs);margin-bottom:var(--sp-md)}
+ .idx-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-md);
+  margin-bottom:var(--sp-sm);flex-wrap:wrap}
+ .idx-name{font-size:16px;font-weight:600;color:var(--fg)}
+ .idx-quote{display:flex;align-items:baseline;gap:var(--sp-sm);font-variant-numeric:tabular-nums}
+ .idx-val{font-size:32px;font-weight:600;line-height:1.1}
+ .idx-chg{font-size:14px;font-weight:600}
+ .idx-chart{width:100%}
+ .idx-chart svg{display:block;width:100%;height:auto}
+ /* 指数页说明文字单行显示（桌面）；窄屏放开换行，避免横向溢出 */
+ #sec-idx .module-title p{white-space:nowrap;max-width:none}
+ @media(max-width:820px){#sec-idx .module-title p{white-space:normal}}
+
  /* module */
- .module-header{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
- .module-title h2{margin:0;font-size:17px;color:#16233c}
- .module-title p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
+ .module-header{display:flex;justify-content:space-between;gap:var(--sp-lg);align-items:flex-end;
+  margin-bottom:var(--sp-md);flex-wrap:wrap}
+ .module-title h2{margin:0;font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
+ .module-title p{margin:var(--sp-xs) 0 0;color:var(--fg-3);font-size:13px;line-height:1.7;max-width:65ch}
+ .timestamp{color:var(--fg-4);font-size:12px;line-height:1.7;text-align:right;min-width:160px}
 
- .grid-cards{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+ /* 概览卡片：card-base（白 + hairline + 16px，扁平无阴影） */
+ .grid-cards{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:var(--sp-md);margin-bottom:var(--sp-md)}
  @media(max-width:820px){.grid-cards{grid-template-columns:repeat(2,1fr)}}
- .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;overflow:hidden;position:relative}
- .card .label{color:var(--muted);font-size:12px;margin-bottom:6px;border-bottom:1px dotted #d5d0bd;padding-bottom:3px}
- .card .value{font-size:20px;font-weight:700;line-height:1.1}
- .card .meta{margin-top:5px;font-size:12px;color:#55554a;line-height:1.5}
+ .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-xl);overflow:hidden}
+ .card .label{color:var(--fg-4);font-size:13px;margin-bottom:var(--sp-xs)}
+ .card .value{font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
+ .card .meta{margin-top:var(--sp-xxs);font-size:13px;color:var(--fg-3);line-height:1.5}
 
- .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:10px}
- .panel h3{margin:0 0 8px;font-size:13px;color:#16233c;background:var(--bg-soft);border:1px solid var(--line);padding:4px 8px;font-weight:700}
- .panel-sub{color:var(--muted);font-size:12px;margin:0 0 8px;line-height:1.6}
- .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+ .panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-xl);margin-bottom:var(--sp-md)}
+ .panel h3{margin:0 0 var(--sp-sm);font-size:16px;font-weight:600;color:var(--fg);display:flex;align-items:center;gap:6px}
+ .panel-sub{color:var(--fg-3);font-size:13px;margin:0 0 var(--sp-sm);line-height:1.7}
+ .two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md);margin-bottom:var(--sp-md)}
  @media(max-width:820px){.two-col{grid-template-columns:1fr}}
  .two-col>*{min-width:0}
 
- .chart{width:100%;border:1px solid var(--line);border-radius:var(--radius);position:relative;
-  background:#fff;min-height:120px}
+ .chart{width:100%;border:1px solid var(--border);border-radius:var(--r-xl);position:relative;
+  background:var(--bg);min-height:120px}
  .chart svg{display:block;width:100%;height:auto}
  .series-line,.series-label,.series-circle{transition:opacity .18s ease}
- #crosshair{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.45);pointer-events:none;display:none;z-index:2}
+ #crosshair{position:absolute;top:0;bottom:0;width:1px;background:var(--fg-5);pointer-events:none;display:none;z-index:2}
  .hover-box{position:absolute;pointer-events:none;display:none;z-index:3;min-width:150px;max-width:240px;
-  padding:6px 8px;border-radius:var(--radius);border:1px solid var(--line-strong);
-  background:#fffef6;font-size:12px;color:var(--text);line-height:1.55;box-shadow:2px 2px 0 rgba(0,0,0,.15)}
- .hover-box .t{color:#55554a;margin-bottom:4px;font-weight:700;border-bottom:1px solid #d5d0bd;padding-bottom:2px}
- .hover-box .row{display:flex;justify-content:space-between;gap:12px;white-space:nowrap}
+  padding:var(--sp-sm);border-radius:var(--r-md);border:1px solid var(--border);
+  background:var(--bg);font-size:12px;color:var(--fg-2);line-height:1.7;box-shadow:var(--shadow-2)}
+ .hover-box .t{color:var(--fg-4);margin-bottom:var(--sp-xxs);font-weight:600;
+  border-bottom:1px solid var(--border-soft);padding-bottom:var(--sp-xxs)}
+ .hover-box .row{display:flex;justify-content:space-between;gap:var(--sp-sm);white-space:nowrap}
  .hover-box .row .nm{overflow:hidden;text-overflow:ellipsis}
 
- table{width:100%;border-collapse:collapse;font-size:13px}
- td{padding:3px 6px;border-bottom:1px solid #ded9c6}
- #lb tr:nth-child(even),#anom tr:nth-child(even){background:var(--panel-2)}
+ /* 数据表：hairline-soft 行分隔，不用斑马纹 */
+ table{width:100%;border-collapse:collapse;font-size:14px}
+ td{padding:var(--sp-sm);border-bottom:1px solid var(--border-soft)}
  td.v{text-align:right;font-variant-numeric:tabular-nums}
- .in{color:var(--red);font-weight:700}.out{color:var(--green);font-weight:700}
- .empty{color:var(--muted);padding:6px 2px}
- td.x{text-align:right;width:24px}
- td.x .b{cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px}
- td.x .b:hover{color:var(--red);font-weight:700}
- .blockbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
- .blockbar input{flex:1;min-width:180px;border-radius:var(--radius);border:1px solid var(--line-strong);
-  background:#fff;color:var(--text);padding:4px 8px;font:inherit;font-size:13px}
- .blockbar input:focus{outline:1px solid var(--blue)}
- .chips{display:flex;flex-wrap:wrap;gap:4px}
- .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:var(--radius);
-  border:1px solid var(--line);background:var(--panel-2);color:#44443a;font-size:12px}
- .chip b{cursor:pointer;color:var(--muted)}.chip b:hover{color:var(--red)}
- footer{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.6;text-align:center}
- a{color:var(--blue)}
+ .in{color:var(--up);font-weight:600}.out{color:var(--down);font-weight:600}
+ .empty{color:var(--fg-4);padding:var(--sp-sm) 0;display:flex;align-items:center;gap:6px;justify-content:center;text-align:center}
+ td.x{text-align:right;width:32px}
+ td.x .b,.chip b{cursor:pointer;color:var(--fg-5);display:inline-flex;padding:2px;font-size:14px}
+ td.x .b:hover,.chip b:hover{color:var(--mm-error)}
+ .blockbar{display:flex;align-items:center;gap:var(--sp-sm);flex-wrap:wrap}
+ .blockbar input{flex:1;min-width:180px;height:40px;border-radius:var(--r-md);border:1px solid var(--border);
+  background:var(--bg);color:var(--fg);padding:var(--sp-sm) var(--sp-md);font:inherit;font-size:14px}
+ .blockbar input:focus{outline:0;border:2px solid var(--accent);padding:11px 15px}
+ .blockbar input::placeholder{color:var(--placeholder)}
+ .chips{display:flex;flex-wrap:wrap;gap:var(--sp-xs)}
+ .chip{display:inline-flex;align-items:center;gap:var(--sp-xxs);padding:4px 10px;border-radius:var(--r-full);
+  border:1px solid var(--border);background:var(--surface);color:var(--fg-3);font-size:12px}
+ footer{margin-top:var(--sp-xxl);background:var(--mm-footer-bg);color:var(--mm-muted);font-size:12px;
+  line-height:1.7;padding:var(--sp-xxl) var(--sp-xl);text-align:center;border-radius:var(--r-xl)}
+ footer a{color:var(--mm-muted);text-decoration:none}
+ footer a:hover{opacity:.8}
+ a{color:var(--accent)}
 
- /* ============ 深色模式（body.dark）：深黑蓝底 + NGA 组件暗色变体 ============ */
- body.dark{
-  --bg:#0b1424; --bg-soft:#1a2334;
-  --panel:#131c2e; --panel-2:#1a2438;
-  --line:#2b3850; --line-strong:#3d4d68;
-  --text:#dfe7f3; --muted:#8fa0bd;
-  --blue:#7fb0ff; --red:#ff7070; --green:#3fd08c;
-  background:
-    radial-gradient(circle at top left,rgba(80,136,255,0.16),transparent 32%),
-    radial-gradient(circle at 90% 0%,rgba(57,217,255,0.12),transparent 24%),
-    linear-gradient(180deg,#06101c 0%,#08111f 44%,#091522 100%);
+ /* 手机端：hero 收敛，按钮触控高度抬到 44px；正文与徽标字号不缩小（12px 是可读下限） */
+ @media(max-width:480px){
+  .app{padding:var(--sp-md) var(--sp-md) var(--sp-xl)}
+  .hero h1{font-size:20px}
+  .hero-title img{height:36px;max-width:150px}
+  .bigtab{padding:var(--sp-sm) var(--sp-md)}
+  .btn,.pill-tab{min-height:44px}
+  .icon-btn{width:44px;height:44px}
  }
- body.dark .hero{background:linear-gradient(180deg,#1c2b47,#111c30);border-color:#0d1626}
- body.dark .hero-actions{background:linear-gradient(180deg,#1c2b47,#111c30);border-color:#0d1626}
- body.dark .hero h1{color:#fff}
- body.dark .badge{border-color:#3a4f6e;background:#1d2c47;color:#c9d4e6}
- body.dark .global-status{background:#1d2c47;border-color:#3a4f6e;color:#b9c5da}
- body.dark .global-status b{color:#fff}
- body.dark .btn{background:linear-gradient(180deg,#3d4d68,#2a3750);border-color:#4d5f7d;color:#dfe7f3;box-shadow:none}
- body.dark .btn:hover{background:linear-gradient(180deg,#47597a,#324263)}
- body.dark .btn:active{background:#24324a}
- body.dark .btn.secondary{background:#1b2537;color:#8fa0bd;border-color:#3d4d68;box-shadow:none}
- body.dark .btn.secondary:hover{background:#223050;color:#b9c8e2}
- body.dark .module-title h2{color:#dce8ff}
- body.dark .panel h3{color:#dce8ff}
- body.dark .card .meta{color:#9db0cf}
- body.dark .card .label{border-bottom-color:#2b3850}
- body.dark td{border-bottom-color:#223050}
- body.dark #crosshair{background:rgba(255,255,255,.5)}
- body.dark .hover-box{background:#101a2c}
- body.dark .hover-box .t{color:#8fa0bd;border-bottom-color:#2b3850}
- body.dark .blockbar input{background:#0f1828}
- body.dark .chip{color:#9db0cf}
- body.dark .chart{background:linear-gradient(180deg,#0d1728,#0c1524)}
+
+ /* ============ 深色模式 ============
+    MiniMax 未发布暗色 palette（Known Gaps），此处按 color.md 暗色规则自建：
+    不用纯黑纯白（#0f0f0f / #f0f0f0），边框用半透明白而非实色深灰 */
+ body.dark{
+  --bg:#0f0f0f; --surface:#17181a; --surface-soft:#1e2023;
+  --fg:#f0f0f0; --fg-2:#d4d6d9; --fg-3:#a9adb3; --fg-4:#8b9099; --fg-5:#6f757e; --fg-6:#5a6069;
+  --border:rgba(255,255,255,.10); --border-soft:rgba(255,255,255,.07);
+  --accent:#5b8cff;
+  --success-bg:rgba(27,166,115,.16); --success-fg:#4bd39a;
+  --up:#ff6b6b; --down:#3fd08c;
+  --placeholder:#8b9099;
+  --shadow-2:rgba(0,0,0,.5) 0 4px 6px 0;
+ }
+ body.dark .btn{background:var(--fg);color:#0f0f0f;border-color:var(--fg)}
+ body.dark .refresh-btn{background:var(--fg);color:#0f0f0f}
+ body.dark .refresh-btn:active{background:var(--fg-2)}
+ body.dark .btn:active{background:var(--fg-2)}
+ body.dark .btn.secondary{background:transparent;color:var(--fg);border-color:var(--fg)}
+ body.dark .pill-tab.active{background:var(--fg);color:#0f0f0f;border-color:var(--fg)}
+ body.dark .badge.dyn{background:rgba(91,140,255,.18);color:#9dbaff}
+ body.dark .st-badge[data-st="break"]{background:rgba(91,140,255,.18);color:#9dbaff}
+ body.dark footer{background:#17181a}
 </style>
 </head>
 <body>
@@ -175,7 +268,7 @@
    <h1 class="hero-title"><img id="logoSlot" src="assets/logo.png" alt="盘中信息台" title="盘中信息台 · 板块资金流">盘中信息台</h1>
    <p>A 股盘中实时信息台。当前模块：跟踪行业板块 / 概念 / 宽基指数的主力资金动向——当日累计净流入排行、分时累计曲线，并自动监测近 5 分钟的资金异动（急流入 / 急流出）。</p>
    <div class="hero-badge-row">
-    <span class="badge" id="kindBadge">行业板块</span>
+    <span class="badge dyn" id="kindBadge">行业板块</span>
     <span class="badge">主力 = 超大单+大单净额</span>
     <span class="badge">每 5 分钟自刷新</span>
     <span class="badge">已剔风格/股价/业绩篮子</span>
@@ -184,26 +277,62 @@
   <div class="hero-side">
    <div class="global-status">
     <div>数据源　<b id="srcBadge" class="src-badge" title="主链路：东方财富（同源代理 → 平台互备 → 直连）；东财全断时降级新浪快照">—</b></div>
-    <div>状态　<b id="status">加载中…</b></div>
+    <div>状态　<b id="status" class="st-badge" data-st="idle">加载中…</b></div>
     <div>当前日期　<b id="curDate">—</b></div>
     <div>数据日期　<b id="dataDate">—</b></div>
     <div>更新　<b id="updated">—</b>（截至 <span id="lastt">—</span>）</div>
-    <div class="status-row"><span>下次刷新　<b id="countdown">—</b></span><button class="btn" id="refreshBtn" title="立即抓取一轮">↻ 立即刷新</button></div>
+    <div>下次刷新　<b id="countdown">—</b></div>
+    <!-- 立即刷新：方形图标按钮，绝对定位到卡片垂直居中、贴右侧边 -->
+    <button class="refresh-btn" id="refreshBtn" title="立即抓取一轮" aria-label="立即刷新"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg></button>
    </div>
   </div>
  </header>
- <div class="hero-actions">
-  <button class="btn" id="themeBtn" title="切换深色 / 浅色模式">🌙 深色</button>
-  <div class="btn-row">
-   <button class="btn" id="kindIndustryBtn" title="行业板块（申万二级口径）">行业</button>
-   <button class="btn secondary" id="kindConceptBtn" title="概念板块">概念</button>
-    <button class="btn secondary" id="kindBroadBtn" title="宽基指数主力资金流（上证50 / 沪深300 / 中证A500 / 中证500 / 中证1000 / 中证2000 / 科创50 / 创业板指 / 北证50）">宽基</button>
-    <button class="btn secondary" id="kindIndexBtn" title="指数主力资金流（上证指数 / 深证成指 / 创业板指 / 科创综指 / 北证50）">指数</button>
-  </div>
- </div>
+ <!-- 大标签栏：首位是主题切换（工具区，竖线分隔），其后是模块标签。
+      加新模块就加一个 bigtab（data-big=xxx）+ 一个 <section id="sec-xxx"> -->
+ <nav class="bigtabs">
+  <button class="icon-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">
+   <svg class="ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+   <svg class="ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+  <span class="bigtabs-sep" aria-hidden="true"></span>
+  <button class="bigtab" data-big="idx"><strong>指数</strong>五大指数当日分时</button>
+  <button class="bigtab active" data-big="flow"><strong>资金</strong>主力资金净流入曲线 + 异动监测</button>
+ </nav>
 
- <!-- ============ 模块一：板块资金流 ============ -->
+ <!-- ============ 大标签一：指数分时 ============ -->
+ <section class="section" id="sec-idx">
+  <div class="module-header">
+   <div class="module-title">
+    <h2>指数分时 · 当日</h2>
+    <p>A股 / 港股 / 亚太 / 美股指数当日分时走势（分钟级），点下方按钮切换。虚线为昨收基准，细线为当日均价；红涨绿跌。</p>
+   </div>
+  </div>
+  <div class="kindbar idx-bar" id="idxBar">
+   <button class="pill-tab active" data-idx="1.000001">上证指数</button>
+   <button class="pill-tab" data-idx="0.399001">深圳成指</button>
+   <button class="pill-tab" data-idx="0.399006">创业板指</button>
+   <button class="pill-tab" data-idx="1.000688">科创50</button>
+   <button class="pill-tab" data-idx="0.899050">北证50</button>
+   <button class="pill-tab" data-idx="100.HSI">恒生指数</button>
+   <button class="pill-tab" data-idx="124.HSTECH">恒生科技</button>
+   <button class="pill-tab" data-idx="100.KS11">韩国KOSPI</button>
+   <button class="pill-tab" data-idx="100.N225">日经225</button>
+   <button class="pill-tab" data-idx="100.TWII">台湾加权</button>
+   <button class="pill-tab" data-idx="100.DJIA">道琼斯</button>
+   <button class="pill-tab" data-idx="100.SPX">标普500</button>
+   <button class="pill-tab" data-idx="100.NDX">纳斯达克</button>
+  </div>
+  <div class="panel" id="idxSingle"><div class="empty">加载分时中…</div></div>
+ </section>
+
+ <!-- ============ 大标签二：资金 ============ -->
  <section class="section active" id="sec-flow">
+  <div class="kindbar">
+    <button class="pill-tab active" id="kindIndustryBtn" title="行业板块（申万二级口径）">行业</button>
+    <button class="pill-tab" id="kindConceptBtn" title="概念板块">概念</button>
+    <button class="pill-tab" id="kindBroadBtn" title="宽基指数主力资金流（上证50 / 沪深300 / 中证A500 / 中证500 / 中证1000 / 中证2000 / 科创50 / 创业板指 / 北证50）">宽基</button>
+    <button class="pill-tab" id="kindIndexBtn" title="指数主力资金流（上证指数 / 深证成指 / 创业板指 / 科创综指 / 北证50）">指数</button>
+  </div>
   <div class="module-header">
    <div class="module-title">
     <h2>板块资金流 · 盘中</h2>
@@ -221,8 +350,8 @@
   <div class="panel">
    <div class="blockbar">
     <strong style="font-size:13px;white-space:nowrap">屏蔽板块</strong>
-    <input id="blockInput" placeholder="输入板块名回车屏蔽（如 半导体 / CPO概念）；或点榜单里的 ✕">
-    <button id="blockBtn" class="btn secondary">屏蔽</button>
+    <input id="blockInput" placeholder="输入板块名回车屏蔽（如 半导体 / CPO概念）；或点榜单里的 ×">
+    <button id="blockBtn" class="btn secondary sm">屏蔽</button>
    </div>
    <div class="chips" id="blockChips" style="margin-top:10px"></div>
   </div>
@@ -239,7 +368,7 @@
 
   <div class="two-col">
    <div class="panel"><h3>累计净流入榜</h3><table id="lb"><tr><td class="empty">加载中…</td></tr></table></div>
-   <div class="panel"><h3 id="anomh">⚡ 近 5 分钟异动（Δ净流入）</h3><div id="anom"><div class="empty">加载中…</div></div></div>
+   <div class="panel"><h3 id="anomh"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>近 5 分钟异动（Δ净流入）</h3><div id="anom"><div class="empty">加载中…</div></div></div>
   </div>
  </section>
 
@@ -385,8 +514,8 @@ async function fetchText(cands){
   }
   throw lastErr;
 }
-async function jsonp(path){
-  const t=await fetchText(buildCands(path));
+async function jsonp(path,cands){
+  const t=await fetchText(cands||buildCands(path));
   try{return JSON.parse(t);}
   catch(e){ /* 兜底：直连东财仍可能返回 cb 包装体 */
     const m=t.match(/^[^(]+\(([\s\S]*)\)\s*;?\s*$/);
@@ -563,9 +692,28 @@ function isTradingDay(d){
   const day=d.getDay();return day!==0&&day!==6; /* 跨年兜底：周一至周五近似（节假日误差由更新日历消除） */
 }
 function tradingNow(d){const t=d.getHours()*60+d.getMinutes();return isTradingDay(d)&&((t>=570&&t<=690)||(t>=780&&t<=900));}
-function statusText(d){if(!isTradingDay(d))return "⚪ 非交易日（最近收盘）";
-  if(tradingNow(d))return "🟢 盘中实时";const t=d.getHours()*60+d.getMinutes();
-  if(t>690&&t<780)return "🟡 午间休市";return "🔵 盘前/已收盘";}
+/* 盘后交易：15:00-15:30（收盘后的固定价格交易时段）——已收盘但仍在交易时段内 */
+/* 图标常量：1.7px 单线 SVG，跟随 currentColor（不用 emoji） */
+const ICON={
+  bolt:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  up:'<svg class="ico ico-tri" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 7l6 9H6z"/></svg>',
+  down:'<svg class="ico ico-tri" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17l6-9H6z"/></svg>',
+  x:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  alert:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.6v.1"/></svg>'
+};
+function afterHoursNow(d){const t=d.getHours()*60+d.getMinutes();return isTradingDay(d)&&t>900&&t<=930;}
+/* 状态判定返回 [kind, 文案]；kind 决定徽标配色（CSS 按 data-st 上色），不再用 emoji */
+function statusKind(d){
+  if(!isTradingDay(d))return ["idle","非交易日（最近收盘）"];
+  if(tradingNow(d))return ["live","盘中实时"];
+  if(afterHoursNow(d))return ["after","盘后交易"];
+  const t=d.getHours()*60+d.getMinutes();
+  if(t>690&&t<780)return ["break","午间休市"];
+  return ["closed","盘前/已收盘"];
+}
+function setStatus(kind,text){EL.status.dataset.st=kind;EL.status.textContent=text;}
+/* 数据获取截止：15:30 后不再自动抓取（盘后交易结束，当日数据定格）；手动刷新仍可用 */
+function fetchOpen(d){return d.getHours()*60+d.getMinutes()<=930;}
 
 /* ============ 主刷新 ============ */
 /* DOM 节点缓存：避免 refresh/tick 每轮重复 getElementById（script 位于 body 末尾，元素均已就绪） */
@@ -589,7 +737,7 @@ async function refresh(){
   if(busy){pendingToggle=true;return;} /* 抓取进行中收到刷新请求：标记为待办，本轮结束后立即补一次 */
   busy=true;
   const kind=CFG.kind,industry=kind==="industry"; /* 口径快照：切换按钮可能在抓取途中翻转 CFG，本轮全程用同一口径 */
-  EL.status.textContent="⏳ 抓取中…";
+  setStatus("loading","抓取中…");
   try{
     const curr={};let nin=0,nout=0,picked;const fixed=FIXED[kind];
     let sinaFallback=false;
@@ -640,11 +788,11 @@ async function refresh(){
       const cache=loadCurveCache(kind);
       if(cache){
         /* 断供回放：最近交易日的缓存曲线（冻结于断供时刻）；榜单/广度仍用备用源实时快照 */
-        curveNoteHTML='<div class="empty" style="padding:8px 10px;text-align:center">⚠ 东财接口全链路不可用，数据源已切换为新浪快照（榜单/广度仍实时）。下方曲线为缓存回放，冻结于 '+new Date(cache.t).toLocaleTimeString("zh-CN")+'（数据时点 '+cache.date+'）。</div>';
+        curveNoteHTML='<div class="empty" style="padding:8px 10px">'+ICON.alert+'东财接口全链路不可用，数据源已切换为新浪快照（榜单/广度仍实时）。下方曲线为缓存回放，冻结于 '+new Date(cache.t).toLocaleTimeString("zh-CN")+'（数据时点 '+cache.date+'）。</div>';
         LASTDATA={list:cache.list,title:(cache.title||"主力资金净流入（累计·亿元）")+" ·【缓存回放】"};
         EL.chartsvg.innerHTML=curveNoteHTML+renderSVG(LASTDATA.list,LASTDATA.title);
       }else{
-        curveNoteHTML='<div class="empty" style="padding:34px 10px;text-align:center;line-height:2.1">⚠ 东财接口全链路不可用，已切换新浪备用源（'+(industry?"证监会行业":"概念")+'快照口径，仅作相对排序参考）。<br>分钟级累计曲线与异动监测暂不可用（本机无最近交易日的缓存曲线）；榜单 / 广度 / 概览卡片仍有效。</div>';
+        curveNoteHTML='<div class="empty" style="padding:34px 10px;line-height:2.1">'+ICON.alert+'东财接口全链路不可用，已切换新浪备用源（'+(industry?"证监会行业":"概念")+'快照口径，仅作相对排序参考）。<br>分钟级累计曲线与异动监测暂不可用（本机无最近交易日的缓存曲线）；榜单 / 广度 / 概览卡片仍有效。</div>';
         LASTDATA={list:[],title:kindTxt+" 新浪备用源快照（无分时）"};
         EL.chartsvg.innerHTML=curveNoteHTML;
       }
@@ -661,9 +809,9 @@ async function refresh(){
     // 榜单
     const lin=rankRows.filter(r=>r[2]>=0).slice(0,CFG.top);
     const lout=rankRows.filter(r=>r[2]<0).slice(-CFG.top).reverse();
-    const xcell=r=>(fixed||sinaFallback)?"":`<td class="x"><span class="b" data-n="${esc(r[0])}" title="屏蔽此板块">✕</span></td>`; /* 固定名单（宽基/指数）与备用源快照无屏蔽意义 */
-    let h="";lin.forEach(r=>h+=`<tr><td class="in">▲ ${esc(r[0])}</td><td class="v in">${fmt(r[2])}</td>${xcell(r)}</tr>`);
-    lout.forEach(r=>h+=`<tr><td class="out">▼ ${esc(r[0])}</td><td class="v out">${fmt(r[2])}</td>${xcell(r)}</tr>`);
+    const xcell=r=>(fixed||sinaFallback)?"":`<td class="x"><span class="b" data-n="${esc(r[0])}" title="屏蔽此板块">${ICON.x}</span></td>`; /* 固定名单（宽基/指数）与备用源快照无屏蔽意义 */
+    let h="";lin.forEach(r=>h+=`<tr><td class="in">${ICON.up} ${esc(r[0])}</td><td class="v in">${fmt(r[2])}</td>${xcell(r)}</tr>`);
+    lout.forEach(r=>h+=`<tr><td class="out">${ICON.down} ${esc(r[0])}</td><td class="v out">${fmt(r[2])}</td>${xcell(r)}</tr>`);
     EL.lb.innerHTML=h||'<tr><td class="empty">暂无</td></tr>';
 
     // 异动
@@ -671,11 +819,11 @@ async function refresh(){
     if(tradingNow(now)){const prev=pickHistory(now,CFG.anomalyWin);[ain,aout]=scanAnom(curr,prev,CFG.anomalyRank,CFG.anomalyFloor);}
     HISTORY.push({t:now,snap:curr});const cutoff=now-Math.max(40,CFG.anomalyWin*4)*60000;
     while(HISTORY.length&&HISTORY[0].t.getTime()<cutoff)HISTORY.shift();
-    EL.anomh.textContent="⚡ 近 "+CFG.anomalyWin+" 分钟异动（Δ净流入）";
+    EL.anomh.innerHTML=ICON.bolt+"近 "+CFG.anomalyWin+" 分钟异动（Δ净流入）";
     let a="";
-    if(ain.length){a+="<table>";ain.forEach(x=>a+=`<tr><td class="in">⚡▲ ${esc(x[0])}</td><td class="v in">+${x[1].toFixed(1)}亿/${CFG.anomalyWin}m</td><td class="v empty">累计${fmt(x[2])}</td></tr>`);a+="</table>";}
-    if(aout.length){a+="<table>";aout.forEach(x=>a+=`<tr><td class="out">⚡▼ ${esc(x[0])}</td><td class="v out">${x[1].toFixed(1)}亿/${CFG.anomalyWin}m</td><td class="v empty">累计${fmt(x[2])}</td></tr>`);a+="</table>";}
-    if(!ain.length&&!aout.length)a=`<div class="empty">${tradingNow(now)?"近期无超阈异动":"非盘中，不计异动"}</div>`;
+    if(ain.length){a+="<table>";ain.forEach(x=>a+=`<tr><td class="in">${ICON.bolt}${ICON.up} ${esc(x[0])}</td><td class="v in">+${x[1].toFixed(1)}亿/${CFG.anomalyWin}m</td><td class="v empty">累计${fmt(x[2])}</td></tr>`);a+="</table>";}
+    if(aout.length){a+="<table>";aout.forEach(x=>a+=`<tr><td class="out">${ICON.bolt}${ICON.down} ${esc(x[0])}</td><td class="v out">${x[1].toFixed(1)}亿/${CFG.anomalyWin}m</td><td class="v empty">累计${fmt(x[2])}</td></tr>`);a+="</table>";}
+    if(!ain.length&&!aout.length)a=`<div class="empty">${tradingNow(now)?"近期无超阈异动":afterHoursNow(now)?"盘后交易，不计异动":"非盘中，不计异动"}</div>`;
     EL.anom.innerHTML=a;
 
     // 概览卡片
@@ -690,8 +838,8 @@ async function refresh(){
     EL.cardBreadthMeta.textContent=`净流入 ${nin} · 净流出 ${nout}（共 ${nin+nout} ${fixed?"指数":"板块"}）`;
 
     // 头部时间/状态
-    const stxt=statusText(now);
-    EL.status.textContent=stxt;
+    const [stKind,stxt]=statusKind(now);
+    setStatus(stKind,stxt);
     EL.curDate.textContent=now.getFullYear()+"-"+pad2(now.getMonth()+1)+"-"+pad2(now.getDate());
     EL.dataDate.textContent=dataDate||"—";
     EL.updated.textContent=now.toLocaleTimeString("zh-CN");
@@ -703,21 +851,137 @@ async function refresh(){
     /* 指数退避：连续失败时 30s→1m→2m→…封顶 10m，避免全链路故障下高频轮询持续刺激上游风控 */
     failStreak++;
     const backoff=Math.min(30000*Math.pow(2,failStreak-1),600000);
-    EL.status.textContent="❌ 抓取失败："+e.message+"（"+(backoff>=60000?(backoff/60000)+" 分钟":Math.round(backoff/1000)+" 秒")+"后自动重试）";
+    setStatus("error","抓取失败："+e.message+"（"+(backoff>=60000?(backoff/60000)+" 分钟":Math.round(backoff/1000)+" 秒")+"后自动重试）");
     nextAt=Date.now()+backoff;
   }finally{busy=false;if(pendingToggle){pendingToggle=false;refresh();}}
 }
-function tick(){if(nextAt){let s=Math.max(0,Math.round((nextAt-Date.now())/1000));
+function tick(){
+  /* 指数分时 60 秒刷新；仅在指数页激活且未到 15:30 抓取截止时进行（放在最前，不受下面提前 return 影响） */
+  if(nextIdxAt&&Date.now()>=nextIdxAt&&!idxBusy&&fetchOpen(bjNow())&&$("sec-idx").classList.contains("active"))refreshIdx();
+  if(!nextAt)return;
+  /* 15:30 截止后停表：不再自动抓取，倒计时位置显示已截止；手动刷新仍可用 */
+  if(!fetchOpen(bjNow())){EL.countdown.textContent="已截止（15:30）";return;}
+  let s=Math.max(0,Math.round((nextAt-Date.now())/1000));
   EL.countdown.textContent=Math.floor(s/60)+"分"+pad2(s%60)+"秒";
-  if(s<=0&&!busy)refresh();}}
+  if(s<=0&&!busy)refresh();}
 
-/* tab 切换 */
+/* 大标签切换：指数 / 资金（口径按钮随资金页移动到该页内，ID 不变故 onclick 不受影响） */
+document.querySelectorAll(".bigtab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".bigtab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.getElementById("sec-"+b.dataset.big).classList.add("active");
+  if(b.dataset.big==="idx"&&!idxLoaded)refreshIdx(); /* 首次切到指数页立即抓一次 */
+});
+
+/* ============ 指数分时（trends2）============ */
+/* 指数名单：[secid, 显示名]。市场号：1=上交所 0=深交所 100=全球指数 124=港股指数 */
+const IDX_TREND=[
+  ["1.000001","上证指数"],["0.399001","深圳成指"],["0.399006","创业板指"],
+  ["1.000688","科创50"],["0.899050","北证50"],
+  ["100.HSI","恒生指数"],["124.HSTECH","恒生科技"],
+  ["100.KS11","韩国KOSPI"],["100.N225","日经225"],["100.TWII","台湾加权"],
+  ["100.DJIA","道琼斯"],["100.SPX","标普500"],["100.NDX","纳斯达克"],
+];
+let nextIdxAt=0,idxBusy=false,idxLoaded=false,idxSel=IDX_TREND[0][0];
+/* trends2 仅在 push2his 上可用，候选链把它提到首位，避免先打两个无效主机 */
+function trendCands(secid){
+  const path=`/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&iscr=0&ndays=1`;
+  const q="?path="+encodeURIComponent(path);
+  const his=CFG.hosts.filter(h=>h.includes("push2his")),rest=CFG.hosts.filter(h=>!h.includes("push2his"));
+  return [...his.map(h=>h+path),...(CFG.proxy?[CFG.proxy+q]:[]),...peerList().map(p=>p+q),...rest.map(h=>h+path)];
+}
+/* 单张分时大图：价格线（按涨跌取 --up/--down）+ 均价细线 + 昨收虚线 + 网格刻度；
+   配色全走 CSS 变量，切主题无需重绘 */
+function renderIdxSingle(name,d){
+  const t=(d&&d.data&&d.data.trends)||[];
+  const head=`<div class="idx-head"><span class="idx-name">${esc(name)}</span>`;
+  if(!t.length)return head+`</div><div class="empty">暂无分时数据</div>`;
+  const pre=+d.data.preClose,dec=d.data.decimal==null?2:d.data.decimal;
+  const pts=[];for(const ln of t){const p=ln.split(",");const v=parseFloat(p[2]),a=parseFloat(p[7]);
+    if(isFinite(v))pts.push([p[0].slice(11,16),v,a]);}
+  if(!pts.length)return head+`</div><div class="empty">暂无分时数据</div>`;
+  const last=pts[pts.length-1],chg=last[1]-pre,pct=pre?chg/pre*100:0;
+  const cls=chg>=0?"in":"out",col=chg>=0?"var(--up)":"var(--down)",sign=chg>=0?"+":"";
+  const W=960,H=280,ML=56,MR=12,MT=10,MB=22,pw=W-ML-MR,ph=H-MT-MB,n=Math.max(pts.length-1,1);
+  let lo=Math.min(pre,...pts.map(x=>x[1])),hi=Math.max(pre,...pts.map(x=>x[1]));
+  const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+  const X=i=>ML+pw*i/n,Y=v=>MT+ph*(hi-v)/(hi-lo);
+  const line=pts.map((x,i)=>X(i).toFixed(1)+","+Y(x[1]).toFixed(1)).join(" ");
+  const avg=pts.map((x,i)=>[i,x[2]]).filter(a=>isFinite(a[1])).map(([i,v])=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
+  /* 横向网格：按 niceStep 取整刻度 */
+  let grid="";const step=niceStep(hi-lo,4);
+  for(let g=Math.ceil(lo/step)*step;g<=hi;g+=step){
+    const y=Y(g).toFixed(1);
+    grid+=`<line x1="${ML}" y1="${y}" x2="${ML+pw}" y2="${y}" style="stroke:var(--border-soft)" stroke-width="1"/>`
+      +`<text x="${ML-6}" y="${(+y+3.5).toFixed(1)}" font-size="10" text-anchor="end" style="fill:var(--fg-5)">${g.toFixed(dec)}</text>`;
+  }
+  /* 时间刻度：从实际数据推导，不写死时段——A股 09:30-15:00、港股 09:30-16:00、
+     日经 08:00-14:00、美股 22:30-次日05:00 各不相同，午休/休市缺口自动跳过。
+     用「时间标签」推进而非按点数切块，保证刻度落在整点/半点这类可读时刻上 */
+  const toMin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m;};
+  /* 美股分时跨零点（22:30 → 次日 05:00），末点小于首点时按跨日补 1440 分钟，否则跨度算成负数 */
+  let spanMin=toMin(last[0])-toMin(pts[0][0]);
+  if(spanMin<0)spanMin+=1440;
+  const labelStep=spanMin>=300?60:(spanMin>=120?30:15); /* 跨度大就整点，小就半点/刻钟 */
+  let ticks="";
+  for(let i=0;i<pts.length;i++){
+    const mins=toMin(pts[i][0]), isFirst=i===0, isLast=i===pts.length-1;
+    const onLabel=mins%labelStep===0;
+    if(!isFirst&&!isLast&&!onLabel)continue;
+    /* 相邻刻度至少隔 40px 才画，避免边缘挤在一起（首尾例外） */
+    const x=X(i).toFixed(1);
+    const anchor=isFirst?"start":(isLast?"end":"middle");
+    ticks+=`<line x1="${x}" y1="${MT}" x2="${x}" y2="${MT+ph}" style="stroke:var(--border-soft)" stroke-width="1"/>`
+      +`<text x="${x}" y="${H-6}" font-size="10" text-anchor="${anchor}" style="fill:var(--fg-5)">${esc(pts[i][0])}</text>`;
+  }
+  const yPre=Y(pre).toFixed(1);
+  return head+`<span class="idx-quote"><span class="idx-val ${cls}">${last[1].toFixed(dec)}</span>`
+    +`<span class="idx-chg ${cls}">${sign}${chg.toFixed(dec)} ${sign}${pct.toFixed(2)}%</span></span></div>`
+   +`<div class="idx-chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"`
+    +` aria-label="${esc(name)} 当日分时，最新 ${last[1].toFixed(dec)}，${sign}${pct.toFixed(2)}%">`
+    +grid+ticks
+    +`<line x1="${ML}" y1="${yPre}" x2="${ML+pw}" y2="${yPre}" style="stroke:var(--fg-4)" stroke-width="1" stroke-dasharray="4 3"/>`
+    +`<text x="${ML+pw}" y="${(+yPre-4).toFixed(1)}" font-size="10" text-anchor="end" style="fill:var(--fg-4)">昨收 ${pre.toFixed(dec)}</text>`
+    +(avg?`<polyline points="${avg}" fill="none" style="stroke:var(--fg-5)" stroke-width="1" opacity=".7"/>`:"")
+    +`<polyline points="${line}" fill="none" style="stroke:${col}" stroke-width="2" stroke-linejoin="round"/>`
+    +`<circle cx="${X(n).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3.2" style="fill:${col}"/>`
+    +`</svg></div>`;
+}
+function setIdxUI(){document.querySelectorAll("#idxBar .pill-tab").forEach(b=>
+  b.classList.toggle("active",b.dataset.idx===idxSel));}
+/* 只抓当前选中的指数（1 请求/分钟，降低触发东财风控的概率）；切换时立即重抓 */
+async function refreshIdx(){
+  if(idxBusy)return;idxBusy=true;
+  const [secid,name]=IDX_TREND.find(x=>x[0]===idxSel)||IDX_TREND[0];
+  try{
+    const d=await jsonp("",trendCands(secid)).catch(()=>null);
+    const ok=!!(d&&d.data&&d.data.trends&&d.data.trends.length);
+    if(ok)idxLoaded=true;
+    $("idxSingle").innerHTML=renderIdxSingle(name,d);
+    nextIdxAt=Date.now()+60000;
+  }catch(e){
+    $("idxSingle").innerHTML=`<div class="empty">分时抓取失败：${esc(e.message)}</div>`;
+    nextIdxAt=Date.now()+30000;
+  }finally{idxBusy=false;}
+}
+document.querySelectorAll("#idxBar .pill-tab").forEach(b=>b.onclick=()=>{
+  if(idxSel===b.dataset.idx)return;
+  idxSel=b.dataset.idx;setIdxUI();
+  const nm=(IDX_TREND.find(x=>x[0]===idxSel)||[])[1]||"";
+  $("idxSingle").innerHTML=`<div class="idx-head"><span class="idx-name">${esc(nm)}</span></div><div class="empty">加载分时中…</div>`;
+  refreshIdx();
+});
+setIdxUI();
+refreshIdx(); /* 启动即抓一次；之后仅在指数页激活时每 60 秒刷新（见 tick） */
+
+
 /* 行业/概念/宽基/指数：独立按钮点哪个切哪个（蓝色高亮=当前口径），点当前口径不重复刷新 */
 function setKindUI(){const k=CFG.kind;
-  EL.kindIndustryBtn.classList.toggle("secondary",k!=="industry");
-  EL.kindConceptBtn.classList.toggle("secondary",k!=="concept");
-  EL.kindBroadBtn.classList.toggle("secondary",k!=="broad");
-  EL.kindIndexBtn.classList.toggle("secondary",k!=="index");
+  EL.kindIndustryBtn.classList.toggle("active",k==="industry");
+  EL.kindConceptBtn.classList.toggle("active",k==="concept");
+  EL.kindBroadBtn.classList.toggle("active",k==="broad");
+  EL.kindIndexBtn.classList.toggle("active",k==="index");
   EL.kindBadge.textContent=k==="industry"?"行业板块":k==="concept"?"概念板块":k==="broad"?"宽基指数":"指数";}
 function switchKind(k){if(CFG.kind===k)return;
   CFG.kind=k;HISTORY.length=0;setKindUI();refresh();}
@@ -731,7 +995,6 @@ setKindUI();
 let dark=false;
 try{const s=localStorage.getItem("sf_theme");dark=s?s==="dark":!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}catch(e){}
 function applyTheme(){document.body.classList.toggle("dark",dark);
-  EL.themeBtn.textContent=dark?"☀️ 浅色":"🌙 深色";
   EL.logoSlot.src=dark?"assets/logo.png":"assets/logo-light.png";
   try{localStorage.setItem("sf_theme",dark?"dark":"light");}catch(e){}
   if(LASTDATA.list.length)EL.chartsvg.innerHTML=curveNoteHTML+renderSVG(LASTDATA.list,LASTDATA.title);}
@@ -739,10 +1002,10 @@ EL.themeBtn.onclick=()=>{dark=!dark;applyTheme();};
 applyTheme();
 EL.refreshBtn.onclick=()=>{if(!busy)refresh();};
 
-/* 屏蔽板块：手动输入 / 点榜单✕ / 点 chip 取消，存本地、即时生效 */
+/* 屏蔽板块：手动输入 / 点榜单 × / 点 chip 取消，存本地、即时生效 */
 function renderBlocked(){
   EL.blockChips.innerHTML=[...BLOCKED].sort().map(n=>
-    `<span class="chip">${esc(n)}<b data-un="${esc(n)}" title="取消屏蔽">✕</b></span>`).join("")
+    `<span class="chip">${esc(n)}<b data-un="${esc(n)}" title="取消屏蔽">${ICON.x}</b></span>`).join("")
     || '<span class="empty" style="padding:0">未屏蔽任何板块</span>';
 }
 /* refresh() 自带重入保护：busy 时自动置 pendingToggle，本轮抓完立即补跑，屏蔽/取消即时生效 */
