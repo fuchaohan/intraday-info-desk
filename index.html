@@ -10,254 +10,390 @@
 <!-- DM Sans 预加载（字体请求走 CORS 模式，同源也要带 crossorigin） -->
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/dm-sans-latin.woff2" crossorigin>
  <style>
- /* DM Sans variable（wght 400–700 单文件），latin 子集自托管。
-    无 CJK 字形，中文由 font-family 链回落苹方/雅黑。授权见 assets/fonts/OFL.txt（SIL OFL 1.1） */
+ /* ══════════ 字体 ══════════
+    DM Sans 保留作中文/正文的拉丁部分；Barlow Condensed（DIN 系）专供数字与数值，
+    对应国服客户端「方正准圆 + HandelGotDLig」的分工（DESIGN.md §4.1）。
+    中文由 PingFang SC / 雅黑回落，不内嵌商业字体。授权见 assets/fonts/OFL.txt */
  @font-face{
-  font-family:"DM Sans";
-  font-style:normal;
-  font-weight:400 700;
-  font-display:swap;
+  font-family:"DM Sans";font-style:normal;font-weight:400 700;font-display:swap;
   src:url("assets/fonts/dm-sans-latin.woff2") format("woff2");
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,
    U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
  }
+ @font-face{
+  font-family:"WoW Num";font-style:normal;font-weight:400;font-display:swap;
+  src:url("assets/fonts/barlow-cond-400.woff2") format("woff2");
+  unicode-range:U+0025-0025,U+002B-003A,U+00B0,U+2013-2014,U+2212;
+ }
+ @font-face{
+  font-family:"WoW Num";font-style:normal;font-weight:500 700;font-display:swap;
+  src:url("assets/fonts/barlow-cond-500.woff2") format("woff2");
+  unicode-range:U+0025-0025,U+002B-003A,U+00B0,U+2013-2014,U+2212;
+ }
+
  :root{
-  /* ── MiniMax 调色板（design-md/minimax，原样取值）── */
-  --mm-primary:#0a0a0a; --mm-on-primary:#ffffff; --mm-on-dark:#ffffff;
-  --mm-canvas:#ffffff; --mm-surface:#f7f8fa; --mm-surface-soft:#f2f3f5;
-  --mm-hairline:#e5e7eb; --mm-hairline-soft:#eaecf0;
-  --mm-ink:#0a0a0a; --mm-ink-strong:#000000; --mm-charcoal:#222222;
-  --mm-slate:#45515e; --mm-steel:#5f5f5f; --mm-stone:#8e8e93; --mm-muted:#a8aab2;
-  --mm-success-bg:#e8ffea; --mm-success-text:#1ba673;
-  --mm-brand-coral:#ff5530; --mm-brand-blue-deep:#1d4ed8; --mm-brand-blue-200:#bfdbfe;
-  --mm-footer-bg:#0a0a0a; --mm-error:#d45656;
+  /* ══════════ WoW 中性灰阶（Wowhead 源码实测，DESIGN.md §3.1）══════════ */
+  --bg:#101010;          /* 页面底：纯中性近黑，不带蓝调 */
+  --panel:#202020;       /* 容器 / 表格行 / 导航条 */
+  --thead:#303030;       /* 表头 / 下拉底 */
+  --line:#181818;        /* 行分隔线，同时是行 hover 态（比行底暗 8 级） */
+  --inset:#090b0f;       /* 凹陷：输入框内部 */
+  --text:#bbb;           /* 正文：浅灰，非纯白 */
+  --textStrong:#fff;     /* 链接 / 强调 / 图标 */
+  /* 辅助文字提到 #909090：DESIGN.md 原值 #818181 在 #202020 上只有 4.18:1，
+     低于 WCAG AA 的 4.5:1，按 §1.4「可读性不可妥协」加深到 5.10:1 */
+  --muted:#909090;       /* 辅助文字、caret */
+  --subtle:#444;         /* 边框、th hover 底 */
 
-  /* ── 语义层：按用途命名，暗色模式只覆盖这一层 ── */
-  --bg:var(--mm-canvas); --surface:var(--mm-surface); --surface-soft:var(--mm-surface-soft);
-  --fg:var(--mm-ink); --fg-2:var(--mm-charcoal); --fg-3:var(--mm-slate);
-  --fg-4:var(--mm-steel); --fg-5:var(--mm-stone); --fg-6:var(--mm-muted);
-  --border:var(--mm-hairline); --border-soft:var(--mm-hairline-soft);
-  --accent:var(--mm-brand-blue-deep);
-  --success-bg:var(--mm-success-bg); --success-fg:#0f7a52;
-  /* A股红涨绿跌。系统自带的 error 红(#d45656,3.99:1) / success 绿(#1ba673,3.11:1) 在白底不足 4.5:1，
-     按 color.md「文本用 600 级深色、亮色留给填充」加深到 5.0:1 / 5.4:1；--up/--down 只用于文字，图表序列色另算 */
-  --up:#c93b3b; --down:#0f7a52;
-  --placeholder:#6b6f76;
+  /* ══════════ 金色与品牌色（全站唯一强调色）══════════ */
+  --gold:#FFD100;        /* WoW 原生金：标题、hover 文字 */
+  --goldSoft:#C9A24B;    /* 主按钮填充、焦点环、选中条 */
+  --goldDeep:#8C6F3A;    /* 窗口边框、section 标签、渐隐分隔线 */
+  --ink:#1A1206;         /* 金色填充上的文字 */
+  --cta:#a71a19;         /* 主品牌红（Wowhead CTA） */
+  --ctaHover:#da2020;
+  --accentGold:#c69b6d;  /* 标题强调：古铜金，非游戏内 #FFD100 */
 
-  /* ── 圆角（rounded.*）── */
-  --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px;
-  --r-xxl:20px; --r-xxxl:24px; --r-hero:32px; --r-full:9999px;
+  /* ══════════ 品质色（Wowhead 原生值）══════════ */
+  --q-poor:#9D9D9D; --q-common:#FFFFFF; --q-uncommon:#1EFF00;
+  --q-rare:#0070DD; --q-epic:#A335EE; --q-legendary:#FF8000;
+  --q-artifact:#E5CC80; --q-heirloom:#00CCFF;
 
-  /* ── 间距（spacing.*，4px 基数）── */
+  /* ══════════ 语义层（保持原变量名，不动 JS / HTML）══════════ */
+  --fg:var(--textStrong);      /* 一级文字 = 纯白（用于名称、数值） */
+  --fg-2:var(--text);          /* 正文 = 浅灰 #bbb */
+  --fg-3:#9a9a9a;              /* 次级正文 */
+  --fg-4:var(--muted);         /* 辅助文字 */
+  --fg-5:#5e5e5e;              /* 占位、弱化 */
+  --fg-6:var(--subtle);
+  --border:var(--subtle);
+  --border-soft:var(--line);
+  --surface:var(--panel);
+  --surface-soft:var(--thead);
+  --accent:var(--accentGold);
+
+  /* A股红涨绿跌：暗底上取提亮版本，保证 4.5:1 以上 */
+  --up:#ff5a5a; --down:#2bd67b;
+  --success-bg:rgba(30,255,0,.10); --success-fg:#5cff5c;
+  --errorBg:#220C0E; --errorLine:#6E2228;
+  /* 占位符 #808080：在凹陷底 #090b0f 上 4.99:1（原 #6b6b6b 只有 3.70:1） */
+  --placeholder:#808080;
+
+  /* ══════════ 形状（路线 B：现代暗板）══════════ */
+  --r-xs:2px; --r-sm:6px; --r-md:6px; --r-lg:8px; --r-xl:10px;
+  --r-xxl:10px; --r-xxxl:10px; --r-hero:10px; --r-full:9999px;
+  --r-window:10px; --r-btn:6px;
+
+  /* ══════════ 间距：基础步长 4px ══════════ */
   --sp-xxs:4px; --sp-xs:8px; --sp-sm:12px; --sp-md:16px;
   --sp-lg:20px; --sp-xl:24px; --sp-xxl:32px;
 
-  /* ── 字体：DM Sans 优先（无 CJK 字形），中文回落苹方/雅黑 ── */
-  --font:"DM Sans","Inter","Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  /* ══════════ 字体栈：DIN 系数字在前，中文回落圆体/系统 ══════════ */
+  --font:"WoW Num","DM Sans","Open Sans",Arial,"Helvetica Neue",Helvetica,
+         "PingFang SC","Microsoft YaHei",sans-serif;
+  --font-num:"WoW Num","DM Sans",sans-serif;
 
-  /* ── 阴影：系统以扁平为主，仅浮层用 ── */
-  --shadow-1:rgba(0,0,0,.04) 0 1px 2px 0;
-  --shadow-2:rgba(0,0,0,.08) 0 4px 6px 0;
+  /* ══════════ 阴影：三层叠加（桌面窗口感）══════════ */
+  --shadow-panel:0 0 4px rgba(0,0,0,.35),0 0 8px rgba(0,0,0,.16),0 0 12px rgba(0,0,0,.07);
+  --shadow-1:0 0 4px rgba(0,0,0,.35);
+  --shadow-2:0 0 4px rgba(0,0,0,.35),0 0 8px rgba(0,0,0,.16);
+  --glow-gold:0 0 12px rgba(255,209,0,.40);
+
+  /* ══════════ 文字投影：硬边偏移，不是模糊阴影 ══════════ */
+  --ts-sm:1px 1px 0 rgba(0,0,0,.92);
+  --ts-xs:0 0 1px transparent,0 1px 2px rgba(0,0,0,.8);
+
+  /* ══════════ 动效：Blizzard 实测缓动 ══════════ */
+  --ease-bz:cubic-bezier(.23,1,.32,1);
+  --t-fast:80ms; --t-base:120ms; --t-mid:160ms; --t-slow:280ms;
  }
  *{box-sizing:border-box}
  body{
   margin:0;color:var(--fg-2);
-  font-family:var(--font);font-size:14px;line-height:1.5;
+  font-family:var(--font);font-size:14px;line-height:1.6;
   background:var(--bg);-webkit-font-smoothing:antialiased;
   min-height:100vh;
+  /* 纹理三件套之一：暗角，四周压暗中心提亮 */
+  position:relative;
  }
- .app{max-width:1280px;margin:0 auto;padding:var(--sp-xl) var(--sp-xl) var(--sp-xxl)}
+ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+ .app{max-width:1280px;margin:0 auto;padding:var(--sp-xl) var(--sp-xl) var(--sp-xxl);position:relative;z-index:1}
 
- /* 图标：1.7px 单线 SVG，随字号缩放、跟随 currentColor；inline-block 才能与文字同行 */
- .ico{display:inline-block;width:1em;height:1em;flex:none;vertical-align:-.14em}
+ /* 图标：WoW 不用线性细描图标（DESIGN.md §7 明确禁止 Lucide/Feather 风格）。
+    这里保留几何 SVG 但加粗描边到 2px、并给文字加硬边投影以取得"镶嵌"感 */
+ .ico{display:inline-block;width:1em;height:1em;flex:none;vertical-align:-.14em;
+  filter:drop-shadow(1px 1px 0 rgba(0,0,0,.92))}
  .ico-tri{width:.72em;height:.72em}
 
- /* ── hero：纯白画布上的版面头，不用卡片；标题 heading-sm（24/600）── */
+ /* ── hero：顶部铭牌区，暗底 + 渐隐金线收尾 ── */
  .hero{display:flex;justify-content:space-between;gap:var(--sp-xxl);align-items:flex-start;
-  padding-bottom:var(--sp-lg);margin-bottom:var(--sp-lg);border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
- .hero h1{margin:0;font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
+  padding:var(--sp-lg) var(--sp-xl) var(--sp-lg);margin-bottom:var(--sp-lg);
+  background:linear-gradient(180deg,rgba(255,209,0,.07),transparent 60%),var(--panel);
+  border:1px solid var(--goldDeep);border-radius:var(--r-window);
+  box-shadow:var(--shadow-panel);flex-wrap:wrap;position:relative}
+ /* 顶部金色渐变（header 光泽） */
+ .hero::before{content:"";position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,transparent,var(--goldSoft),transparent)}
+ .hero h1{margin:0;font-size:22px;font-weight:700;line-height:1.3;color:var(--gold);
+  text-shadow:2px 2px 0 rgba(0,0,0,.92),0 0 12px rgba(255,209,0,.25)}
  .hero-title{display:flex;align-items:center;gap:var(--sp-md);min-width:0}
  .hero-title img{width:auto;height:44px;max-width:220px;flex:none;object-fit:contain;display:block}
- .hero p{margin:var(--sp-sm) 0 0;color:var(--fg-3);line-height:1.7;max-width:65ch;font-size:14px}
+ .hero p{margin:var(--sp-sm) 0 0;color:var(--fg-2);line-height:1.65;max-width:65ch;font-size:13px;
+  text-shadow:var(--ts-xs)}
  .hero-badge-row{display:flex;flex-wrap:wrap;gap:var(--sp-xs);margin-top:var(--sp-md)}
- .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:var(--r-full);
-  background:var(--surface);color:var(--fg-4);font-size:12px;line-height:1.5;white-space:nowrap}
- .badge.dyn{background:var(--mm-brand-blue-200);color:var(--mm-brand-blue-deep);font-weight:600}
+ .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:var(--r-xs);
+  background:var(--inset);color:var(--fg-3);border:1px solid var(--subtle);
+  font-size:12px;line-height:1.5;white-space:nowrap;text-shadow:var(--ts-xs)}
+ .badge.dyn{background:rgba(198,155,109,.14);color:var(--accentGold);
+  border-color:rgba(198,155,109,.45);font-weight:600}
  .hero-side{min-width:280px;display:flex;flex-direction:column;gap:var(--sp-sm);align-items:stretch}
 
- /* 状态块：card-base（白底 + 1px hairline + 16px 圆角，扁平）。
-    高度须 ≤ 左列 hero-badge-row 的下边：6 行 × 19.5px(13px/1.5) + 状态徽标额外 2px + 上下各 10px + 边框 2px ≈ 141px，
-    左列实测 146px（1024/1280/1440 一致），留约 5px 余量 */
+ /* 状态块：凹陷暗板 + 金边，右侧留给方形刷新按钮 */
  .global-status{position:relative;padding:10px;padding-right:54px;
-  border:1px solid var(--border);border-radius:var(--r-xl);
-  background:var(--bg);color:var(--fg-3);font-size:13px;line-height:1.5}
- .global-status b{color:var(--fg);font-weight:600}
+  border:1px solid var(--goldDeep);border-radius:var(--r-md);
+  background:var(--inset);color:var(--fg-2);font-size:13px;line-height:1.5;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.6)}
+ .global-status b{color:var(--textStrong);font-weight:600;text-shadow:var(--ts-xs)}
  .global-status .st-badge{padding:1px 8px}
- /* 立即刷新：方形（直角）图标按钮，垂直居中、贴卡片右侧边——右侧留位由上面的 padding-right 保证文字不压它 */
+ /* 立即刷新：方形 CTA 按钮，垂直居中贴右边缘 */
  .refresh-btn{position:absolute;right:0;top:50%;transform:translateY(-50%);
   width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
-  padding:0;border:0;border-radius:0;background:var(--mm-primary);color:var(--mm-on-primary);
-  font-size:16px;cursor:pointer;transition:background .15s ease}
- .refresh-btn:active{background:var(--mm-charcoal)}
+  padding:0;border:0;border-radius:0;background:var(--cta);color:#fff;
+  font-size:16px;cursor:pointer;transition:background var(--t-base) ease}
+ .refresh-btn:hover{background:var(--ctaHover);box-shadow:var(--glow-gold)}
+ .refresh-btn:active{background:#8a1413}
 
- /* 数据源徽标：圆点颜色由 --src-dot 按当前来源动态设置 */
+ /* 数据源徽标：圆点颜色由 --src-dot 动态设置；未设置时用品质色 Uncommon */
  .src-badge{display:inline-flex;align-items:center;gap:6px}
- .src-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--src-dot,var(--fg-5));flex:none}
+ .src-badge::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:var(--src-dot,var(--q-uncommon));flex:none;
+  box-shadow:0 0 6px currentColor}
 
- /* 状态徽标：kind 由 JS 写入 data-st，配色全在 CSS；不用 emoji */
- .st-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-full);
-  font-size:13px;font-weight:600;line-height:1.5;background:var(--surface);color:var(--fg-4)}
+ /* 状态徽标：kind 由 JS 写 data-st，配色借品质色（零学习成本） */
+ .st-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:var(--r-xs);
+  font-size:12px;font-weight:600;line-height:1.5;background:var(--inset);color:var(--fg-3);
+  border:1px solid var(--subtle);text-shadow:var(--ts-xs)}
  .st-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
- .st-badge[data-st="live"]{background:var(--success-bg);color:var(--success-fg)}
- .st-badge[data-st="after"]{background:var(--mm-brand-coral);color:var(--mm-on-dark)}
- .st-badge[data-st="break"]{background:var(--mm-brand-blue-200);color:var(--mm-brand-blue-deep)}
- .st-badge[data-st="error"]{background:transparent;color:var(--mm-error);box-shadow:inset 0 0 0 1px var(--mm-error)}
+ /* 盘中=Uncommon 绿 / 盘后=Legacy 橙 / 午休=Rare 蓝 / 异常=红 / 其余=灰 */
+ .st-badge[data-st="live"]{color:var(--q-uncommon);border-color:rgba(30,255,0,.4);
+  background:rgba(30,255,0,.08)}
+ .st-badge[data-st="after"]{color:var(--q-legendary);border-color:rgba(255,128,0,.4);
+  background:rgba(255,128,0,.08)}
+ .st-badge[data-st="break"]{color:#3FA0FF;border-color:rgba(63,160,255,.4);
+  background:rgba(63,160,255,.08)}
+ .st-badge[data-st="error"]{background:var(--errorBg);color:var(--up);border-color:var(--errorLine)}
 
- /* ── 按钮：pill 是品牌签名，不做直角 ── */
+ /* ── 按钮：金色 Primary / 描边 Outline / 幽灵 Ghost ── */
  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  border-radius:var(--r-full);padding:11px 24px;font:inherit;font-size:14px;font-weight:600;line-height:1.4;
-  background:var(--mm-primary);color:var(--mm-on-primary);border:1px solid var(--mm-primary);
-  cursor:pointer;transition:background .15s ease,opacity .15s ease}
- .btn:active{background:var(--mm-charcoal)}
- .btn.secondary{background:transparent;color:var(--fg);border-color:var(--fg)}
- .btn.sm{padding:var(--sp-xs) var(--sp-md);font-size:13px;line-height:1.5}
- /* 圆形图标按钮（36×36）：主题切换等工具动作 */
+  border-radius:var(--r-btn);padding:9px 18px;font:inherit;font-size:13px;font-weight:600;line-height:1.4;
+  background:var(--goldSoft);color:var(--ink);border:1px solid var(--goldDeep);
+  cursor:pointer;text-shadow:none;
+  transition:background var(--t-base) ease,box-shadow var(--t-base) ease,transform var(--t-fast) linear}
+ .btn:hover{background:var(--gold);box-shadow:var(--glow-gold)}
+ .btn:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+ .btn.secondary{background:transparent;color:var(--fg-2);border-color:var(--subtle);text-shadow:var(--ts-xs)}
+ .btn.secondary:hover{border-color:var(--goldSoft);color:var(--gold);background:rgba(255,209,0,.06);box-shadow:none}
+ .btn.sm{padding:var(--sp-xs) var(--sp-md);font-size:12px;line-height:1.5}
+ /* 圆形图标按钮（36×36）：主题切换 */
  .icon-btn{width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  border-radius:var(--r-full);background:var(--bg);color:var(--fg);border:1px solid var(--border);
-  font-size:16px;cursor:pointer;transition:background .15s ease}
- .icon-btn:hover{background:var(--surface)}
+  border-radius:var(--r-btn);background:var(--panel);color:var(--fg-2);border:1px solid var(--subtle);
+  font-size:16px;cursor:pointer;transition:color var(--t-base) ease,border-color var(--t-base) ease,background var(--t-base) ease}
+ .icon-btn:hover{color:var(--gold);border-color:var(--goldSoft);background:var(--thead)}
  .icon-btn .ico-sun{display:none}
- body.dark .icon-btn .ico-moon{display:none}
- body.dark .icon-btn .ico-sun{display:block}
  .btn-row{display:flex;flex-wrap:wrap;gap:var(--sp-xs);align-items:center}
 
- /* ── 大标签：segmented-tab（underline 式），active = 2px 墨色底边 ── */
- .bigtabs{display:flex;flex-wrap:wrap;gap:var(--sp-xs);margin-bottom:var(--sp-lg);border-bottom:1px solid var(--border)}
- /* 首位工具区：主题按钮垂直居中，竖线把它与模块标签分开（工具 vs 导航的语义分界） */
- .bigtabs .icon-btn{align-self:center}
- .bigtabs-sep{flex:none;width:1px;height:22px;align-self:center;margin:0 var(--sp-sm);background:var(--fg-5)}
- .bigtab{flex:0 1 auto;min-width:0;display:flex;align-items:baseline;gap:var(--sp-xs);padding:var(--sp-md) var(--sp-lg);
-  margin-bottom:-1px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fg-4);
-  font:inherit;font-size:14px;text-align:left;cursor:pointer;transition:color .15s ease}
- .bigtab strong{font-size:16px;font-weight:600;color:inherit}
- .bigtab.active{color:var(--fg);border-bottom-color:var(--fg)}
- .bigtab.active strong{color:var(--fg)}
+ /* ── 大标签：一排"固定铭牌"，各 tab 等宽，活动项金底边 ── */
+ .bigtabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:var(--sp-lg);
+  background:var(--panel);border:1px solid var(--subtle);border-radius:var(--r-window);
+  padding:2px;box-shadow:var(--shadow-1)}
+ .bigtabs .icon-btn{align-self:center;margin-left:4px;border-color:transparent;background:transparent}
+ .bigtabs .icon-btn:hover{background:var(--thead)}
+ .bigtabs-sep{flex:none;width:1px;height:20px;align-self:center;margin:0 var(--sp-xs);
+  background:linear-gradient(180deg,transparent,var(--goldDeep),transparent)}
+ .bigtab{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:var(--sp-xs);
+  padding:var(--sp-sm) var(--sp-md);
+  background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--fg-3);font:inherit;font-size:13px;text-align:left;cursor:pointer;text-shadow:var(--ts-xs);
+  transition:color var(--t-base) ease,background var(--t-base) ease}
+ .bigtab strong{font-size:15px;font-weight:600;color:inherit}
+ .bigtab:hover{color:var(--gold);background:rgba(255,209,0,.06)}
+ .bigtab.active{color:var(--gold);background:rgba(255,209,0,.07);border-bottom-color:var(--goldSoft)}
+ .bigtab.active strong{color:var(--gold)}
 
- /* ── 口径：pill-tab，active = 黑底白字 ── */
+ /* ── 口径：小按钮组，选中态品牌红底白字（Wowhead toggle）── */
  .kindbar{display:flex;align-items:center;gap:var(--sp-xs);margin-bottom:var(--sp-lg)}
- .pill-tab{display:inline-flex;align-items:center;padding:var(--sp-xs) var(--sp-md);border-radius:var(--r-full);
-  background:var(--bg);color:var(--fg-4);border:1px solid var(--border);
-  font:inherit;font-size:14px;font-weight:500;line-height:1.5;cursor:pointer;
-  transition:background .15s ease,color .15s ease,border-color .15s ease}
- .pill-tab.active{background:var(--mm-primary);color:var(--mm-on-primary);border-color:var(--mm-primary)}
+ .pill-tab{display:inline-flex;align-items:center;padding:5px var(--sp-md);border-radius:var(--r-xs);
+  background:var(--thead);color:var(--fg-2);border:1px solid var(--subtle);
+  font:inherit;font-size:13px;font-weight:500;line-height:1.5;cursor:pointer;text-shadow:var(--ts-xs);
+  transition:color var(--t-base) ease,border-color var(--t-base) ease,background var(--t-base) ease}
+ .pill-tab:hover{color:var(--gold);border-color:var(--goldDeep);background:rgba(255,209,0,.05)}
+ .pill-tab.active{background:rgba(167,26,25,.5);color:#fff;border-color:var(--ctaHover);
+  text-shadow:1px 1px 0 rgba(0,0,0,.92)}
 
  .section{display:none}.section.active{display:block}
 
- /* ── 指数分时：二级 pill-tab 切换 + 单张大图 ── */
- /* 13 个口径按钮：允许换行，行间距收紧，避免撑出横向滚动 */
+ /* ── 指数分时：13 个口径按钮换行 + 单张大图 ── */
  .idx-bar{flex-wrap:wrap;row-gap:var(--sp-xs);margin-bottom:var(--sp-md)}
  .idx-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-md);
   margin-bottom:var(--sp-sm);flex-wrap:wrap}
- .idx-name{font-size:16px;font-weight:600;color:var(--fg)}
- .idx-quote{display:flex;align-items:baseline;gap:var(--sp-sm);font-variant-numeric:tabular-nums}
- .idx-val{font-size:32px;font-weight:600;line-height:1.1}
- .idx-chg{font-size:14px;font-weight:600}
+ .idx-name{font-size:16px;font-weight:600;color:var(--gold);text-shadow:var(--ts-sm)}
+ .idx-quote{display:flex;align-items:baseline;gap:var(--sp-sm);font-variant-numeric:tabular-nums;
+  font-family:var(--font-num)}
+ .idx-val{font-size:32px;font-weight:600;line-height:1.1;text-shadow:var(--ts-sm)}
+ .idx-chg{font-size:15px;font-weight:600;text-shadow:var(--ts-xs)}
  .idx-chart{width:100%}
  .idx-chart svg{display:block;width:100%;height:auto}
- /* 指数页说明文字单行显示（桌面）；窄屏放开换行，避免横向溢出 */
  #sec-idx .module-title p{white-space:nowrap;max-width:none}
  @media(max-width:820px){#sec-idx .module-title p{white-space:normal}}
 
  /* module */
  .module-header{display:flex;justify-content:space-between;gap:var(--sp-lg);align-items:flex-end;
   margin-bottom:var(--sp-md);flex-wrap:wrap}
- .module-title h2{margin:0;font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
- .module-title p{margin:var(--sp-xs) 0 0;color:var(--fg-3);font-size:13px;line-height:1.7;max-width:65ch}
- .timestamp{color:var(--fg-4);font-size:12px;line-height:1.7;text-align:right;min-width:160px}
+ .module-title h2{margin:0;font-size:20px;font-weight:700;line-height:1.3;color:var(--gold);
+  text-shadow:var(--ts-sm)}
+ .module-title p{margin:var(--sp-xs) 0 0;color:var(--fg-3);font-size:13px;line-height:1.65;max-width:65ch;
+  text-shadow:var(--ts-xs)}
+ .timestamp{color:var(--fg-4);font-size:12px;line-height:1.7;text-align:right;min-width:160px;
+  font-family:var(--font-num)}
 
- /* 概览卡片：card-base（白 + hairline + 16px，扁平无阴影） */
+ /* 概览卡片：暗板 + 1px 金边 85% */
  .grid-cards{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:var(--sp-md);margin-bottom:var(--sp-md)}
  @media(max-width:820px){.grid-cards{grid-template-columns:repeat(2,1fr)}}
- .card{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-xl);overflow:hidden}
- .card .label{color:var(--fg-4);font-size:13px;margin-bottom:var(--sp-xs)}
- .card .value{font-size:24px;font-weight:600;line-height:1.3;color:var(--fg)}
- .card .meta{margin-top:var(--sp-xxs);font-size:13px;color:var(--fg-3);line-height:1.5}
+ .card{position:relative;background:var(--panel);border:1px solid var(--goldDeep);
+  border-radius:var(--r-window);padding:var(--sp-md) var(--sp-lg);overflow:hidden;
+  box-shadow:var(--shadow-panel)}
+ /* header 顶部落下 7% 金色渐变 */
+ .card::before{content:"";position:absolute;inset:0 0 auto;height:40%;
+  background:linear-gradient(180deg,rgba(255,209,0,.07),transparent);pointer-events:none}
+ .card .label{position:relative;color:var(--fg-4);font-size:12px;margin-bottom:var(--sp-xs);
+  letter-spacing:.04em;text-shadow:var(--ts-xs)}
+ .card .value{position:relative;font-size:24px;font-weight:600;line-height:1.25;color:var(--fg);
+  font-family:var(--font-num);text-shadow:var(--ts-sm)}
+ .card .meta{position:relative;margin-top:var(--sp-xxs);font-size:12px;color:var(--fg-3);
+  line-height:1.5;font-family:var(--font-num);text-shadow:var(--ts-xs)}
 
- .panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-xl);margin-bottom:var(--sp-md)}
- .panel h3{margin:0 0 var(--sp-sm);font-size:16px;font-weight:600;color:var(--fg);display:flex;align-items:center;gap:6px}
- .panel-sub{color:var(--fg-3);font-size:13px;margin:0 0 var(--sp-sm);line-height:1.7}
+ /* 面板 */
+ .panel{background:var(--panel);border:1px solid var(--subtle);border-radius:var(--r-window);
+  padding:var(--sp-lg);margin-bottom:var(--sp-md);box-shadow:var(--shadow-panel)}
+ .panel h3{display:flex;align-items:center;gap:6px;margin:0 0 var(--sp-sm);
+  padding-bottom:var(--sp-xs);font-size:15px;font-weight:600;color:var(--accentGold);
+  text-shadow:var(--ts-sm);
+  /* 渐隐金线（非整宽硬线） */
+  border-bottom:1px solid transparent;
+  border-image:linear-gradient(90deg,transparent,var(--goldDeep) 20%,var(--goldDeep) 80%,transparent) 1}
+ .panel-sub{color:var(--fg-3);font-size:12px;margin:0 0 var(--sp-sm);line-height:1.65;
+  text-shadow:var(--ts-xs)}
  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md);margin-bottom:var(--sp-md)}
  @media(max-width:820px){.two-col{grid-template-columns:1fr}}
  .two-col>*{min-width:0}
 
- .chart{width:100%;border:1px solid var(--border);border-radius:var(--r-xl);position:relative;
-  background:var(--bg);min-height:120px}
+ /* 图表：凹陷暗底（inset + 内阴影） */
+ .chart{width:100%;border:1px solid var(--subtle);border-radius:var(--r-md);position:relative;
+  background:var(--inset);min-height:120px;box-shadow:inset 0 0 24px rgba(0,0,0,.6)}
  .chart svg{display:block;width:100%;height:auto}
- .series-line,.series-label,.series-circle{transition:opacity .18s ease}
- #crosshair{position:absolute;top:0;bottom:0;width:1px;background:var(--fg-5);pointer-events:none;display:none;z-index:2}
+ .series-line,.series-label,.series-circle{transition:opacity var(--t-mid) ease}
+ #crosshair{position:absolute;top:0;bottom:0;width:1px;background:var(--goldSoft);
+  opacity:.7;pointer-events:none;display:none;z-index:2}
+ /* 悬停框：Wowhead tooltip 结构（藏蓝近黑底 + 银灰金属边 + 直角） */
  .hover-box{position:absolute;pointer-events:none;display:none;z-index:3;min-width:150px;max-width:240px;
-  padding:var(--sp-sm);border-radius:var(--r-md);border:1px solid var(--border);
-  background:var(--bg);font-size:12px;color:var(--fg-2);line-height:1.7;box-shadow:var(--shadow-2)}
- .hover-box .t{color:var(--fg-4);margin-bottom:var(--sp-xxs);font-weight:600;
-  border-bottom:1px solid var(--border-soft);padding-bottom:var(--sp-xxs)}
- .hover-box .row{display:flex;justify-content:space-between;gap:var(--sp-sm);white-space:nowrap}
- .hover-box .row .nm{overflow:hidden;text-overflow:ellipsis}
+  padding:8px 10px;border-radius:0;border:1px solid #777;border-top-color:#CFCFCF;border-left-color:#CFCFCF;
+  background:rgba(1,7,33,.9);font-size:12px;color:#fff;line-height:1.45;
+  font-family:Verdana,"Open Sans",Arial,sans-serif;
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 0 2px rgba(0,0,0,.25)}
+ .hover-box .t{color:var(--gold);margin-bottom:var(--sp-xxs);font-weight:400;font-size:14px;
+  border-bottom:1px solid rgba(207,207,207,.25);padding-bottom:var(--sp-xxs)}
+ .hover-box .row{display:flex;justify-content:space-between;gap:var(--sp-sm);white-space:nowrap;
+  font-family:var(--font-num)}
+ .hover-box .row .nm{overflow:hidden;text-overflow:ellipsis;font-family:Verdana,"Open Sans",sans-serif}
 
- /* 数据表：hairline-soft 行分隔，不用斑马纹 */
- table{width:100%;border-collapse:collapse;font-size:14px}
- td{padding:var(--sp-sm);border-bottom:1px solid var(--border-soft)}
- td.v{text-align:right;font-variant-numeric:tabular-nums}
- .in{color:var(--up);font-weight:600}.out{color:var(--down);font-weight:600}
- .empty{color:var(--fg-4);padding:var(--sp-sm) 0;display:flex;align-items:center;gap:6px;justify-content:center;text-align:center}
+ /* 数据表：Wowhead listview 源码实测结构 */
+ table{width:100%;border-collapse:collapse;background:var(--panel);font-size:13px}
+ td{padding:6px;border-bottom:1px solid var(--line);text-align:center;color:var(--fg-2);
+  text-shadow:var(--ts-xs)}
+ td.v{text-align:right;font-variant-numeric:lining-nums;font-family:var(--font-num);color:var(--fg)}
+ /* 行 hover 整行变暗（Wowhead 特征，不是变亮） */
+ tbody tr,table tr{transition:background var(--t-fast) ease}
+ table tr:hover td{background:var(--line)}
+ .in{color:var(--up);font-weight:600}
+ .out{color:var(--down);font-weight:600}
+ .empty{color:var(--fg-4);padding:var(--sp-sm) 0;display:flex;align-items:center;gap:6px;
+  justify-content:center;text-align:center;font-size:12px}
  td.x{text-align:right;width:32px}
- td.x .b,.chip b{cursor:pointer;color:var(--fg-5);display:inline-flex;padding:2px;font-size:14px}
- td.x .b:hover,.chip b:hover{color:var(--mm-error)}
- .blockbar{display:flex;align-items:center;gap:var(--sp-sm);flex-wrap:wrap}
- .blockbar input{flex:1;min-width:180px;height:40px;border-radius:var(--r-md);border:1px solid var(--border);
-  background:var(--bg);color:var(--fg);padding:var(--sp-sm) var(--sp-md);font:inherit;font-size:14px}
- .blockbar input:focus{outline:0;border:2px solid var(--accent);padding:11px 15px}
- .blockbar input::placeholder{color:var(--placeholder)}
- .chips{display:flex;flex-wrap:wrap;gap:var(--sp-xs)}
- .chip{display:inline-flex;align-items:center;gap:var(--sp-xxs);padding:4px 10px;border-radius:var(--r-full);
-  border:1px solid var(--border);background:var(--surface);color:var(--fg-3);font-size:12px}
- footer{margin-top:var(--sp-xxl);background:var(--mm-footer-bg);color:var(--mm-muted);font-size:12px;
-  line-height:1.7;padding:var(--sp-xxl) var(--sp-xl);text-align:center;border-radius:var(--r-xl)}
- footer a{color:var(--mm-muted);text-decoration:none}
- footer a:hover{opacity:.8}
- a{color:var(--accent)}
+ td.x .b,.chip b{cursor:pointer;color:var(--fg-5);display:inline-flex;padding:2px;font-size:14px;
+  transition:color var(--t-base) ease}
+ td.x .b:hover,.chip b:hover{color:var(--gold)}
 
- /* 手机端：hero 收敛，按钮触控高度抬到 44px；正文与徽标字号不缩小（12px 是可读下限） */
+ /* 输入框：凹陷底 + hairline + focus 金色柔光 */
+ .blockbar{display:flex;align-items:center;gap:var(--sp-sm);flex-wrap:wrap}
+ .blockbar input{flex:1;min-width:180px;height:34px;border-radius:var(--r-sm);border:1px solid var(--subtle);
+  background:var(--inset);color:var(--fg);padding:6px 10px;font:inherit;font-size:13px;
+  transition:border-color var(--t-base) ease,box-shadow var(--t-base) ease}
+ .blockbar input:focus{outline:0;border-color:var(--goldSoft);box-shadow:0 0 0 3px rgba(201,162,75,.25)}
+ .blockbar input::placeholder{color:var(--placeholder)}
+
+ /* chip：小号暗牌 */
+ .chips{display:flex;flex-wrap:wrap;gap:var(--sp-xs)}
+ .chip{display:inline-flex;align-items:center;gap:var(--sp-xxs);padding:2px 8px;border-radius:var(--r-xs);
+  border:1px solid var(--subtle);background:var(--thead);color:var(--fg-3);font-size:12px;
+  text-shadow:var(--ts-xs)}
+
+ /* 页脚：暗板 + 顶部渐隐金线 */
+ footer{margin-top:var(--sp-xxl);background:var(--panel);color:var(--muted);font-size:12px;
+  line-height:1.7;padding:var(--sp-xl);text-align:center;
+  border-radius:0;border-top:1px solid var(--goldDeep)}
+ footer a{color:var(--accentGold);text-decoration:none}
+ footer a:hover{color:var(--gold)}
+ a{color:var(--accentGold);text-decoration:none}
+ a:hover{color:var(--gold)}
+
+ /* 手机端 */
  @media(max-width:480px){
   .app{padding:var(--sp-md) var(--sp-md) var(--sp-xl)}
-  .hero h1{font-size:20px}
+  .hero{padding:var(--sp-md)}
+  .hero h1{font-size:18px}
   .hero-title img{height:36px;max-width:150px}
-  .bigtab{padding:var(--sp-sm) var(--sp-md)}
-  .btn,.pill-tab{min-height:44px}
-  .icon-btn{width:44px;height:44px}
+  .bigtab{padding:var(--sp-xs) var(--sp-sm)}
+  .btn,.pill-tab{min-height:36px}
+  .icon-btn{width:36px;height:36px}
  }
 
- /* ============ 深色模式 ============
-    MiniMax 未发布暗色 palette（Known Gaps），此处按 color.md 暗色规则自建：
-    不用纯黑纯白（#0f0f0f / #f0f0f0），边框用半透明白而非实色深灰 */
- body.dark{
-  --bg:#0f0f0f; --surface:#17181a; --surface-soft:#1e2023;
-  --fg:#f0f0f0; --fg-2:#d4d6d9; --fg-3:#a9adb3; --fg-4:#8b9099; --fg-5:#6f757e; --fg-6:#5a6069;
-  --border:rgba(255,255,255,.10); --border-soft:rgba(255,255,255,.07);
-  --accent:#5b8cff;
-  --success-bg:rgba(27,166,115,.16); --success-fg:#4bd39a;
-  --up:#ff6b6b; --down:#3fd08c;
-  --placeholder:#8b9099;
-  --shadow-2:rgba(0,0,0,.5) 0 4px 6px 0;
+ /* ══════════ 亮色模式（"Quest Log" 羊皮纸路线，DESIGN.md 路线 A 的局部借用）══════════
+    WoW 没有官方亮色主题；这里按规范 §3.6 的羊皮纸层做一套，仅作可选。
+    默认仍是暗色（游戏客户端的原生形态） */
+ body.light{
+  --bg:#D2C4A3; --panel:#E8DFC8; --thead:#DCD1B4; --line:#C4B79B;
+  --inset:#F0E9D8; --subtle:#B8A886;
+  --text:#2D2D2D; --textStrong:#1A1206; --muted:#6B5D42;
+  --fg:#1A1206; --fg-2:#2D2D2D; --fg-3:#4A4132; --fg-4:#6B5D42; --fg-5:#8B7C5E; --fg-6:#A99A7C;
+  --border:#B8A886; --border-soft:#C4B79B;
+  --surface:#DCD1B4; --surface-soft:#D2C4A3;
+  --accent:#7A5C28; --accentGold:#7A5C28;
+  --gold:#6B4A0F; --goldSoft:#8C6F3A; --goldDeep:#A8925E;
+  /* 亮色涨跌色：米黄底上 #1A7A45 只有 4.04:1，加深到 6.09:1；红同步加深到 6.69:1 */
+  --up:#8E1F1F; --down:#0F5C32;
+  --placeholder:#6E5F3E;
+  --ts-sm:none; --ts-xs:none;
+  --shadow-panel:0 1px 2px rgba(90,70,40,.18),0 2px 6px rgba(90,70,40,.10);
  }
- body.dark .btn{background:var(--fg);color:#0f0f0f;border-color:var(--fg)}
- body.dark .refresh-btn{background:var(--fg);color:#0f0f0f}
- body.dark .refresh-btn:active{background:var(--fg-2)}
- body.dark .btn:active{background:var(--fg-2)}
- body.dark .btn.secondary{background:transparent;color:var(--fg);border-color:var(--fg)}
- body.dark .pill-tab.active{background:var(--fg);color:#0f0f0f;border-color:var(--fg)}
- body.dark .badge.dyn{background:rgba(91,140,255,.18);color:#9dbaff}
- body.dark .st-badge[data-st="break"]{background:rgba(91,140,255,.18);color:#9dbaff}
- body.dark footer{background:#17181a}
+ body.light::after{display:none}
+ body.light .hero{background:linear-gradient(180deg,rgba(140,111,58,.10),transparent 60%),var(--panel)}
+ body.light .hero h1{color:#5A3E0A;text-shadow:none}
+ body.light .hero p,body.light .badge,body.light .module-title p,
+ body.light .panel-sub,body.light .empty,body.light td,body.light .chip{text-shadow:none}
+ body.light .card .value,body.light .idx-val,body.light .module-title h2,
+ body.light .panel h3,body.light .idx-name{text-shadow:none}
+ body.light .st-badge[data-st="live"]{color:#0F5C32;border-color:rgba(15,92,50,.45);background:rgba(15,92,50,.12)}
+ body.light .st-badge[data-st="after"]{color:#A85A00;border-color:rgba(168,90,0,.4);background:rgba(168,90,0,.10)}
+ body.light .st-badge[data-st="break"]{color:#215F9E;border-color:rgba(33,95,158,.4);background:rgba(33,95,158,.10)}
+ body.light .pill-tab.active{background:var(--cta);color:#fff;border-color:#8a1413}
+ body.light .chart{background:var(--inset);box-shadow:inset 0 0 12px rgba(120,100,60,.18)}
+ body.light .hover-box{background:rgba(255,252,240,.97);color:#2D2D2D;border-color:#A8925E;border-top-color:#CFCFCF;border-left-color:#CFCFCF}
+ body.light .hover-box .t{color:#5A3E0A;border-bottom-color:#C4B79B}
+ body.light .refresh-btn{background:var(--cta)}
+ body.light .bigtabs{border-color:var(--subtle)}
+ body.light .bigtab:hover{background:rgba(140,111,58,.10)}
+ body.light .bigtab.active{background:rgba(140,111,58,.14);border-bottom-color:#7A5C28}
 </style>
 </head>
 <body>
@@ -610,10 +746,35 @@ function niceStep(span,target=6){if(span<=0)return 1;const raw=span/target;
   for(const mm of [1,2,2.5,5,10])if(raw<=mm*mag)return mm*mag;return 10*mag;}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function renderSVG(seriesList,title){
-  /* 图表配色随模式取值：浅色=深字浅网格，深色=浅字浅网格；曲线明度随底色调整 */
-  const C=(document.body.classList.contains("dark")
-    ?{grid:"rgba(255,255,255,0.09)",zero:"rgba(255,255,255,0.4)",xgrid:"rgba(255,255,255,0.06)",axis:"#8fa0bd",title:"#dce8ff",empty:"#66708a",hsl:h=>hslHex(h,0.65,0.62)}
-    :{grid:"rgba(0,0,0,0.08)",zero:"rgba(0,0,0,0.45)",xgrid:"rgba(0,0,0,0.06)",axis:"#66665a",title:"#16233c",empty:"#8a877a",hsl:h=>hslHex(h,0.72,0.42)});
+  /* 图表配色随主题：暗色用 WoW 品质色系（高饱和，暗底上辨识度最高）；
+     亮色（羊皮纸）用加深后的同色系，保证在米黄底上可读 */
+  const isDark=!document.body.classList.contains("light");
+  /* 品质色序列：传家宝青 → 传说橙 → 史诗紫 → 稀有蓝 → 优秀绿 → 神器金 → 法术浅蓝 →
+     再循环，同色系内按明度错开；比 HSL 均分色环更符合 WoW 视觉词汇 */
+  const Q=[["#00CCFF",3],["#FF8000",3],["#A335EE",3],["#0070DD",3],
+           ["#1EFF00",3],["#E5CC80",2],["#71D5FF",2],["#FFD100",2]];
+  let qi=0;
+  const nextColor=()=>{
+    const [hex,slots]=Q[qi%Q.length], turn=Math.floor(qi/Q.length);
+    qi++;
+    if(!turn)return hex;
+    /* 同色二次出现时压暗/提亮一档，避免相邻序列同色 */
+    const n=parseInt(hex.slice(1),16);
+    const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    const f=turn%2?0.62:1.35;
+    const cl=v=>Math.max(0,Math.min(255,Math.round(v*f)));
+    return "#"+[cl(r),cl(g),cl(b)].map(v=>("0"+v.toString(16)).slice(-2)).join("");
+  };
+  const C=isDark
+    ?{grid:"rgba(255,209,0,0.10)",zero:"rgba(255,209,0,0.38)",xgrid:"rgba(255,209,0,0.06)",
+      axis:"#818181",title:"#FFD100",empty:"#6b6b6b",next:nextColor}
+    :{grid:"rgba(90,70,40,0.18)",zero:"rgba(90,70,40,0.55)",xgrid:"rgba(90,70,40,0.10)",
+      axis:"#6B5D42",title:"#5A3E0A",empty:"#8B7C5E",
+      next:()=>{ /* 亮色版：同色压暗 */
+        const hex=nextColor(),n=parseInt(hex.slice(1),16);
+        const cl=v=>Math.max(0,Math.round(v*0.55));
+        return "#"+[cl((n>>16)&255),cl((n>>8)&255),cl(n&255)].map(v=>("0"+v.toString(16)).slice(-2)).join("");
+      }};
   const W=1024,H=520,ML=58,MT=30,MB=40;
   /* 右侧标签区宽度按最长「名称+金额」自适应（汉字 12px、半角 6.6px 估算），超长名称不贴边；限 210~340 */
   let MR=210;
@@ -644,7 +805,9 @@ function renderSVG(seriesList,title){
     const lastTick=i===nx;
     P.push('<text x="'+(lastTick?x+3:x).toFixed(1)+'" y="'+(MT+ph+16)+'" font-size="11" fill="'+C.axis+'" text-anchor="'+(lastTick?"end":"middle")+'">'+t+'</text>');}});
   const n=seriesList.length,labels=[];
-  seriesList.forEach((row,rank)=>{const [name,s,final]=row;const hue=215*(rank/Math.max(n-1,1));const color=C.hsl(hue);
+  /* 颜色按序一次分配完，存进 colors[]，供下面画线与 LASTCHART 悬停共用同一份 */
+  const colors=seriesList.map(()=>C.next());
+  seriesList.forEach((row,rank)=>{const [name,s,final]=row;const color=colors[rank];
     const pts=s.filter(([t])=>t in xidx).map(([t,v])=>X(xidx[t]).toFixed(1)+","+Y(v).toFixed(1)).join(" ");if(!pts)return;
     P.push('<polyline data-idx="'+rank+'" points="'+pts+'" fill="none" stroke="transparent" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pointer-events="stroke"/>');
     P.push('<polyline data-idx="'+rank+'" class="series-line" points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.7" stroke-linejoin="round" opacity="0.95"/>');
@@ -667,7 +830,7 @@ function renderSVG(seriesList,title){
   // 暴露给悬停：时间轴 + 各序列在每个时刻的值 + 颜色 + 坐标映射参数
   LASTCHART={W:W,ML:ML,pw:pw,nx:nx,axis:axis,series:seriesList.map(function(row,rank){
     var hue=215*(rank/Math.max(n-1,1));var m={};row[1].forEach(function(p){m[p[0]]=p[1];});
-    return {name:row[0],color:C.hsl(hue),map:m};
+    return {name:row[0],color:colors[rank],map:m};
   })};
   return P.join("\n");
 }
@@ -991,13 +1154,14 @@ EL.kindBroadBtn.onclick=()=>switchKind("broad");
 EL.kindIndexBtn.onclick=()=>switchKind("index");
 setKindUI();
 
-/* 深色模式：记忆到 localStorage，首次访问跟随系统 prefers-color-scheme */
-let dark=false;
-try{const s=localStorage.getItem("sf_theme");dark=s?s==="dark":!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}catch(e){}
-function applyTheme(){document.body.classList.toggle("dark",dark);
+/* 主题：WoW 客户端原生是暗色，默认暗色；切到「羊皮纸」亮色时才加 body.light。
+   记忆到 localStorage，首次访问默认暗（不再跟随系统，保持游戏客户端的默认观感） */
+let dark=true;
+try{const s=localStorage.getItem("sf_theme");if(s)dark=s==="dark";}catch(e){}
+function applyTheme(){document.body.classList.toggle("light",!dark);
   EL.logoSlot.src=dark?"assets/logo.png":"assets/logo-light.png";
   try{localStorage.setItem("sf_theme",dark?"dark":"light");}catch(e){}
-  if(LASTDATA.list.length)EL.chartsvg.innerHTML=curveNoteHTML+renderSVG(LASTDATA.list,LASTDATA.title);}
+  if(LASTDATA.list.length)EL.chartsvg.innerHTML=renderSVG(LASTDATA.list,LASTDATA.title);}
 EL.themeBtn.onclick=()=>{dark=!dark;applyTheme();};
 applyTheme();
 EL.refreshBtn.onclick=()=>{if(!busy)refresh();};
