@@ -703,18 +703,29 @@ function sinaScript(industry){
 async function fetchAllSectors(industry){
   const fs=industry?"m:90+t:2":"m:90+t:3";
   const page=pn=>`/api/qt/clist/get?fid=f62&po=1&pz=100&pn=${pn}&np=1&fltt=2&invt=2&fs=${fs}&fields=f12,f14,f62`;
-  /* 先取第 1 页拿 total，据此算精确页数，再并行拉剩余页——既快又不发空页请求 */
-  const first=await jsonp(page(1)).catch(()=>null);
-  const total=(first&&first.data&&first.data.total)||0;
-  if(!total)throw new Error("板块列表获取失败"); /* 首页失败/空响应直接走 30 秒重试，不渲染成「暂无数据」的假象 */
-  const totalPages=Math.min(8,Math.ceil(total/100));
-  const pages=await Promise.all(Array.from({length:totalPages},(_,i)=>i===0
-    ? Promise.resolve((first&&first.data&&first.data.diff)||[])
-    : jsonp(page(i+1)).then(d=>(d.data&&d.data.diff)||[]).catch(()=>[])));
-  const merged={};
-  /* f62 偶发为 "-"（无数据）：非有限值整行剔除，避免 NaN 打乱排序、广度统计与显示 */
-  for(const diff of pages){for(const x of diff){const v=+x.f62;if(Number.isFinite(v))merged[x.f12]=[x.f12,x.f14,v];}}
-  return Object.values(merged).sort((a,b)=>b[2]-a[2]);
+  /* 缺页或短页重试一次，仍不完整则交给上层切换备用源。 */
+  async function loadPage(pn,expectedTotal){
+    for(let attempt=0;attempt<2;attempt++){
+      const res=await jsonp(page(pn)).catch(()=>null);
+      const data=res&&res.data,total=Number(data&&data.total);
+      if(!Number.isSafeInteger(total)||total<=0||total>10000)continue;
+      if(expectedTotal!==undefined&&total!==expectedTotal)continue;
+      const expected=Math.min(100,total-(pn-1)*100);
+      if(Array.isArray(data.diff)&&data.diff.length===expected&&data.diff.every(x=>x&&x.f12!=null&&x.f12!==""))return data;
+    }
+    throw new Error(`板块列表第 ${pn} 页获取不完整`);
+  }
+  const first=await loadPage(1),total=Number(first.total);
+  const totalPages=Math.ceil(total/100),pages=[first.diff];
+  for(let pn=2;pn<=totalPages;pn+=4){
+    const batch=await Promise.all(Array.from({length:Math.min(4,totalPages-pn+1)},(_,i)=>loadPage(pn+i,total)));
+    for(const data of batch)pages.push(data.diff);
+  }
+  /* 排名变化可能导致跨页重复；先核对代码覆盖率，再剔除 f62 为 "-" 的无报价行。 */
+  const merged=new Map();
+  for(const diff of pages){for(const x of diff)merged.set(x.f12,[x.f12,x.f14,+x.f62]);}
+  if(merged.size!==total)throw new Error("板块列表存在重复或缺失");
+  return [...merged.values()].filter(r=>Number.isFinite(r[2])).sort((a,b)=>b[2]-a[2]);
 }
 async function fetchIntraday(code){
   /* 板块代码为纯数字→自动补板块市场前缀 90.；宽基传完整 secid（如 1.000300）原样使用 */
@@ -1114,26 +1125,31 @@ function renderIdxSingle(name,d){
 function setIdxUI(){document.querySelectorAll("#idxBar .pill-tab").forEach(b=>
   b.classList.toggle("active",b.dataset.idx===idxSel));}
 /* 只抓当前选中的指数（1 请求/分钟，降低触发东财风控的概率）；切换时立即重抓 */
-async function refreshIdx(){
-  if(idxBusy)return;idxBusy=true;
+let idxRequestId=0;
+async function refreshIdx(selectionChanged=false){
+  if(idxBusy&&!selectionChanged)return;
+  idxBusy=true;
+  const requestId=++idxRequestId; /* 快速切换后，只允许最后一次请求更新图表和刷新状态 */
   const [secid,name]=IDX_TREND.find(x=>x[0]===idxSel)||IDX_TREND[0];
   try{
     const d=await jsonp("",trendCands(secid)).catch(()=>null);
-    const ok=!!(d&&d.data&&d.data.trends&&d.data.trends.length);
-    if(ok)idxLoaded=true;
+    if(requestId!==idxRequestId)return;
+    idxLoaded=!!(d&&d.data&&d.data.trends&&d.data.trends.length);
     $("idxSingle").innerHTML=renderIdxSingle(name,d);
     nextIdxAt=Date.now()+60000;
   }catch(e){
+    if(requestId!==idxRequestId)return;
     $("idxSingle").innerHTML=`<div class="empty">分时抓取失败：${esc(e.message)}</div>`;
     nextIdxAt=Date.now()+30000;
-  }finally{idxBusy=false;}
+  }finally{if(requestId===idxRequestId)idxBusy=false;}
 }
 document.querySelectorAll("#idxBar .pill-tab").forEach(b=>b.onclick=()=>{
   if(idxSel===b.dataset.idx)return;
   idxSel=b.dataset.idx;setIdxUI();
   const nm=(IDX_TREND.find(x=>x[0]===idxSel)||[])[1]||"";
   $("idxSingle").innerHTML=`<div class="idx-head"><span class="idx-name">${esc(nm)}</span></div><div class="empty">加载分时中…</div>`;
-  refreshIdx();
+  idxLoaded=false;
+  refreshIdx(true);
 });
 setIdxUI();
 refreshIdx(); /* 启动即抓一次；之后仅在指数页激活时每 60 秒刷新（见 tick） */
